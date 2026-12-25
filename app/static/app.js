@@ -35,6 +35,7 @@ function setRoute(path) {
 
 async function viewHome() {
   setRoute("/");
+  app.innerHTML = '<p class="muted">読み込み中…</p>';
   lastView = { type: "home" };
   const runs = await api("GET", "/api/runs");
   const rows = runs.map((r) => {
@@ -45,27 +46,30 @@ async function viewHome() {
       <td>${s.photos ?? "-"}</td><td>${s.groups ?? "-"}</td>
       <td>${s.savings_kb ? fmtKB(s.savings_kb) : "-"}</td>
       <td><span class="status" data-s="${esc(r.status)}">${esc(STATUS_JA[r.status] || r.status)}</span></td>
-      <td><button data-del="${r.id}">削除</button></td></tr>`;
+      <td><button data-del="${r.id}">記録を削除</button></td></tr>`;
   }).join("");
   app.innerHTML = `
-    <h2>実行一覧</h2>
-    <p class="muted">「実行」は、写真をまとめて解析した単位です。一覧の「削除」は作業データだけが対象で、Googleフォトの写真は削除されません</p>
-    <table><tr><th>ラベル</th><th>作成日時</th><th>写真</th><th>グループ</th><th>節約見込み</th><th>状態</th><th></th></tr>${rows || '<tr><td colspan="7" class="muted">まだ実行がありません</td></tr>'}</table>
-    <h2>新規実行</h2>
+    <h2>解析の履歴</h2>
+    <p class="muted">1回の解析ごとに、ここに履歴が増えます。右端の「記録を削除」は作業データだけが対象で、Googleフォトの写真は削除されません</p>
+    <table><tr><th>名前</th><th>作成日時</th><th>写真の数</th><th>グループの数</th><th>空く容量</th><th>状態</th><th></th></tr>${rows || '<tr><td colspan="7" class="muted">まだ解析がありません。下の「新しく解析する」から始められます</td></tr>'}</table>
+    <h2>新しく解析する</h2>
     <div class="card"><div class="form-grid">
-      <label>ラベル <input id="f-label" placeholder="例: 2026" style="width:200px"></label>
+      <label>名前（あとで見分けるためのものです） <input id="f-label" placeholder="例: 2026年9月以降" style="width:220px"></label>
       <div class="muted">解析したい写真・動画のファイル（ZIP可）を、下のボタンから指定してください（複数選択できます）</div>
-      <div id="f-inputs"></div>
-      <div class="muted">各ファイルに「取得した月」（例: 2021-05）を入れておくと、撮影日時のない写真を削除するときに、Googleフォトでその月を探す手がかりになります（任意）</div>
       <div class="input-row">
         <button id="f-pick-files" type="button">ファイル（ZIP可）を選択</button>
         <input id="f-files" type="file" multiple accept=".zip,image/*,video/*" hidden>
       </div>
+      <div id="f-inputs"></div>
+      <div class="muted">ファイルを選ぶと上にファイル名が並びます。各ファイルに「取得した月」（例: 2021-05）を入れておくと、撮影日時のない写真を削除するときに、Googleフォトでその月を探す手がかりになります（任意）</div>
       <div>
-        対象期間:
+        対象の期間（任意）:
         <select id="f-year"><option value="">年で選ぶ</option></select>
-        <input type="date" id="f-from"> 〜 <input type="date" id="f-to">
-        <div class="muted">入力したファイルの中から、撮影日がこの期間に入る写真だけを対象にします。「年で選ぶ」を使うとその1年分が自動で入ります（空欄なら全て対象）</div>
+        <div class="muted">年を選ぶと、その1年分だけが対象になります。選ばなければ全て対象です</div>
+        <details><summary>日付で細かく指定する</summary>
+          <input type="date" id="f-from"> 〜 <input type="date" id="f-to">
+          <div class="muted">入力したファイルの中から、撮影日がこの期間に入る写真だけを対象にします</div>
+        </details>
       </div>
       <details><summary>閾値（任意）</summary>
         <div class="muted">通常は変更不要です。候補の拾い方を調整したいときだけ変更してください。空欄なら既定値を使います</div>
@@ -100,7 +104,7 @@ async function viewHome() {
     try {
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        msg.textContent = `送信中 ${i + 1}/${files.length} ファイル（合計 ${totalMB.toFixed(0)} MB）…`;
+        msg.textContent = `送信中 ${i + 1}/${files.length} ファイル（合計 ${totalMB.toFixed(0)} MB）… このままお待ちください`;
         const res = await fetch("/api/upload", {
           method: "POST",
           headers: {
@@ -134,6 +138,7 @@ async function viewHome() {
   const periodTo = () => document.getElementById("f-to").value || null;
   document.getElementById("f-create").onclick = async () => {
     const msg = document.getElementById("f-msg");
+    if (!inputs.length) { msg.innerHTML = '<span class="err">まず「ファイル（ZIP可）を選択」から、写真のファイルを選んでください</span>'; return; }
     const num = (id) => { const v = document.getElementById(id).value; return v === "" ? null : Number(v); };
     // 取得した月は、入力欄の現在値をそのまま取り込む（change イベントの発火タイミングに依存しない）
     app.querySelectorAll("[data-batch]").forEach((b) => { inputs[+b.dataset.batch].batch = b.value.trim(); });
@@ -150,11 +155,11 @@ async function viewHome() {
         },
       });
       viewRun(r.run_id);
-    } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+    } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}（直らないときは Muse に相談してください）</span>`; }
   };
   app.querySelectorAll("[data-open]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); viewRun(a.dataset.open); }));
   app.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("この実行の記録と作業データを削除しますか？（Googleフォトの写真は削除されません）")) return;
+    if (!confirm("この解析の記録と作業データを削除しますか？（Googleフォトの写真は削除されません）")) return;
     await api("DELETE", `/api/runs/${b.dataset.del}`);
     viewHome();
   }));
@@ -171,7 +176,7 @@ function viewHelp() {
       <div class="guide-steps">
         <div class="step"><b>1. 解析する</b><span>GoogleフォトからダウンロードしたZIPなどのファイルを指定すると、似た写真を自動でグループにまとめます。写真の取り出し方が分からないときは、Muse に頼んでください</span></div>
         <div class="step"><b>2. 残す写真を選ぶ</b><span>グループごとに「残す／削除」を選びます。「おすすめ」の表示と「推奨に戻す」が目安になります。「確認済みにする」を押したグループは、確認を取り消すまで変更できなくなります</span></div>
-        <div class="step"><b>3. 承認して削除</b><span>削除リストを作成して承認すると、AIがGoogleフォトで削除を実行します</span></div>
+        <div class="step"><b>3. 承認して削除</b><span>削除リストを作成して承認したら、画面に出る「Muse への依頼文をコピー」を押して、チャットに貼り付けて送ってください。AIがGoogleフォトで削除を実行します</span></div>
       </div>
     </div>
     <div class="card help-sec">
@@ -192,7 +197,7 @@ function viewHelp() {
     <div class="card help-sec">
       <h3>困ったとき</h3>
       <p>画面が表示されない・真っ白なときは、ツールのフォルダにある start.command（Mac）／ start.bat（Windows）をダブルクリックして起動し直してから、ページを再読み込みしてください。それでも直らないときは Muse に相談してください。</p>
-      <p>解析をやり直したいときは、ホームの「新規実行」から同じ入力でもう一度作成できます（以前の実行は残ります。選択は実行ごとに別です）。</p>
+      <p>解析をやり直したいときは、ホームの「新しく解析する」から同じ入力でもう一度作成できます（以前の解析は残ります。選択は解析ごとに別です）。</p>
     </div>`;
   document.getElementById("help-back").onclick = () => {
     if (lastView.type === "run") viewRun(lastView.id);
@@ -218,10 +223,11 @@ async function viewRun(runId) {
   compareSet = [];
   fltQ = "";
   fltUnrev = false;
+  app.innerHTML = '<p class="muted">読み込み中…</p>';
   const data = await api("GET", `/api/runs/${runId}`);
   cur = data;
   if (data.run.status === "running") {
-    app.innerHTML = runHeadHTML(data.run) + `<pre class="log" id="log"></pre>`;
+    app.innerHTML = runHeadHTML(data.run) + `<div class="card"><p style="margin:0"><b>解析しています。</b>写真の枚数によっては数十分かかることがあります。この画面を開いたままお待ちください（自動で更新されます）。終わると、写真を選ぶ画面に切り替わります。</p></div><details><summary>詳しい記録を見る</summary><pre class="log" id="log"></pre></details>`;
     bindBack();
     const tick = async () => {
       const l = await api("GET", `/api/runs/${runId}/log`).catch(() => null);
@@ -235,7 +241,7 @@ async function viewRun(runId) {
     return;
   }
   if (!data.candidates) {
-    app.innerHTML = runHeadHTML(data.run) + `<p class="err">解析に失敗しました。</p><pre class="log" id="log"></pre>`;
+    app.innerHTML = runHeadHTML(data.run) + `<p class="err">解析に失敗しました。</p><p>もう一度試しても直らないときは、Muse に相談してください。詳しい記録は下にあります。</p><pre class="log" id="log"></pre>`;
     bindBack();
     const l = await api("GET", `/api/runs/${runId}/log`).catch(() => null);
     if (l) document.getElementById("log").textContent = l.log;
@@ -311,7 +317,7 @@ function summaryCalc() {
 
 function stateNote() {
   const run = cur.run;
-  if (run.status === "approved") return "承認済みです。内容は固定され、ボタンは押せなくなっています。チャットで「この削除を実行して」と伝えると、AIが削除を実行します。修正したい場合は「承認を取り消して修正する」を押してください（再度「削除リストを作成して承認する」が必要です）";
+  if (run.status === "approved") return "承認済みです。内容は固定され、ボタンは押せなくなっています。上の「Muse への依頼文をコピー」を押して、チャットに貼り付けて送ると、AIが削除を実行します。修正したい場合は「承認を取り消して修正する」を押してください（再度「削除リストを作成して承認する」が必要です）";
   if (run.status === "executed") return "削除を実行済みです";
   if (run.exported_at) return "以前の削除リストは変更により無効になっています。再度「削除リストを作成して承認する」を押してください";
   return "選び終わったら「削除リストを作成して承認する」を押してください（この時点ではまだ写真は消えません）";
@@ -353,14 +359,14 @@ function hideToast() {
   const t = document.getElementById("toast");
   if (t) { t.classList.add("hidden"); t.innerHTML = ""; }
 }
-function showToast(msg, onUndo) {
+function showToast(msg, onUndo, durationMs) {
   const t = document.getElementById("toast");
   if (!t) return;
   t.innerHTML = `<span>${esc(msg)}</span>${onUndo ? '<button id="toast-undo">元に戻す</button>' : ""}`;
   t.classList.remove("hidden");
   if (onUndo) document.getElementById("toast-undo").onclick = async () => { hideToast(); await onUndo(); };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, 8000);
+  toastTimer = setTimeout(hideToast, durationMs || 8000);
 }
 
 function renderReview() {
@@ -381,11 +387,12 @@ function renderReview() {
         <label><input type="checkbox" id="flt-unrev" ${fltUnrev ? "checked" : ""}> 未確認のみ</label>
         <select id="sort"><option value="savings" ${fltSort === "savings" ? "selected" : ""}>容量順</option><option value="date" ${fltSort === "date" ? "selected" : ""}>日時順</option></select>
         <span class="sp"></span>
-        <button class="primary" id="btn-export" title="削除対象の一覧ファイルを作り、その内容で承認します。承認すると、AIが削除を実行できる状態になります（この時点ではまだ写真は消えません）">削除リストを作成して承認する</button>
+        ${run.status === "executed" ? '<span class="ok">削除は実行済みです</span>' : run.status === "approved" ? '<button class="primary" id="btn-copy-req">Muse への依頼文をコピー</button>' : '<button class="primary" id="btn-export" title="削除対象の一覧ファイルを作り、その内容で承認します。承認すると、AIが削除を実行できる状態になります（この時点ではまだ写真は消えません）">削除リストを作成して承認する</button>'}
         ${run.status === "approved" ? '<button id="btn-unapprove" title="承認を取り消して、選択を修正できる状態に戻します。削除リストは削除されるので、修正後に再度「削除リストを作成して承認する」が必要です">承認を取り消して修正する</button>' : ""}
       </div>
     </div>
     <p class="state-note" id="state-note">${stateNote()}</p>
+    <div class="legend"><span>写真をクリックすると大きく見られます</span><span>写真の左上の「＋」を押すと、比べる候補に入ります</span><span><i class="dot-inline"></i>青い点は「おすすめと違う選択にした」印です</span></div>
     <div id="groups"></div>
     <div id="sections"></div>
     <div id="cmpbar" class="hidden"></div>
@@ -394,14 +401,17 @@ function renderReview() {
   document.getElementById("flt-unrev").onchange = (e) => { fltUnrev = e.target.checked; renderGroups(); };
   document.getElementById("sort").onchange = (e) => { fltSort = e.target.value; renderGroups(); };
   document.getElementById("flt-q").oninput = (e) => { fltQ = e.target.value; renderGroups(); };
-  document.getElementById("btn-export").onclick = doExport;
+  const eb = document.getElementById("btn-export");
+  if (eb) eb.onclick = doExport;
+  const cb = document.getElementById("btn-copy-req");
+  if (cb) cb.onclick = copyDeleteRequest;
   const ub = document.getElementById("btn-unapprove");
   if (ub) ub.onclick = doUnapprove;
   renderGroups();
   renderSections();
   renderCmpBar();
   if (run.status === "approved" || run.status === "executed") {
-    document.querySelectorAll("[data-tgl], [data-bulk], [data-blur], [data-unctx], [data-adopt], [data-ctxadopt]").forEach((b) => { b.disabled = true; });
+    document.querySelectorAll("[data-set], [data-bulk], [data-blurset], [data-unctx], [data-adopt], [data-ctxadopt]").forEach((b) => { b.disabled = true; });
     const ex = document.getElementById("btn-export");
     if (ex) ex.disabled = true;
   }
@@ -410,17 +420,17 @@ function renderReview() {
 function photoHTML(g, m, st) {
   const a = st.actions[m.item_id];
   const pct = sharpPct.get(m.item_id);
-  const blurNote = pct != null && pct <= 10 ? `<div class="meta err">ぼやけ度: 下位${pct}%</div>` : "";
+  const blurNote = pct != null && pct <= 10 ? `<div class="meta err">ぼやけている可能性があります</div>` : "";
   const dtNote = m.datetime
     ? esc(m.datetime.replace("T", " ")) + (m.datetime_source === "filename" ? "（ファイル名から推定）" : "")
     : "日付なし" + (m.batch ? `（${esc(m.batch)} 分として取得）` : "");
   const inCmp = compareSet.includes(m.item_id);
   return `<div class="photo ${a.action === "delete" ? "del" : "keep"}">
     <img loading="lazy" src="${thumbURL(m)}" data-lb="${m.item_id}" alt="">
-    <button class="cmpcheck ${inCmp ? "on" : ""}" data-cmp="${m.item_id}" title="比較に追加（複数選択できます・最大8枚）" aria-pressed="${inCmp}">${inCmp ? "✓" : ""}</button>${a.source === "user" ? '<span class="dot" title="推奨とは違う選択になっています（自分で変更した写真です）"></span>' : ""}
-    <div class="fn">${esc(m.filename)} ${m.item_id === g.keep_item_id ? '<span class="rec">おすすめ</span>' : ""}</div>
-    <div class="meta">${fmtKB(m.size_kb)} / ${dtNote}</div>${blurNote}
-    <div class="row"><button class="tgl ${a.action}" data-tgl="${g.group_id}:${m.item_id}">${a.action === "keep" ? "残す" : "削除"}</button></div>
+    <button class="cmpcheck ${inCmp ? "on" : ""}" data-cmp="${m.item_id}" title="比較に追加（複数選択できます・最大8枚）" aria-pressed="${inCmp}">${inCmp ? "✓" : "＋"}</button>${a.source === "user" ? '<span class="dot" title="推奨とは違う選択になっています（自分で変更した写真です）"></span>' : ""}
+    <div class="meta main">${dtNote} / ${fmtKB(m.size_kb)}${m.item_id === g.keep_item_id ? ' <span class="rec">おすすめ（容量が最小）</span>' : ""}</div>
+    <div class="fn">${esc(m.filename)}</div>${blurNote}
+    <div class="row tglset"><button class="tgl keep ${a.action === "keep" ? "on" : ""}" data-set="${g.group_id}:${m.item_id}:keep">残す</button><button class="tgl delete ${a.action === "delete" ? "on" : ""}" data-set="${g.group_id}:${m.item_id}:delete">削除</button></div>
   </div>`;
 }
 
@@ -440,9 +450,9 @@ function groupCardHTML(g) {
   const delCount = g.members.filter((m) => st.actions[m.item_id].action === "delete").length;
   const defaultAllKeep = g.people_warning || g.sequence_run;
   return `<div class="card ${st.reviewed ? "reviewed" : ""}" data-gid="${esc(g.group_id)}">
-    <div class="card-head"><span class="gid">${esc(g.group_id)}</span><span>${esc(g.date || "")}</span><span class="g-badges">${badgesHTML(g, st)}</span>
+    <div class="card-head"><span class="gdate">${esc(g.date || "日付なし")}</span><span class="g-badges">${badgesHTML(g, st)}</span>
       <span class="muted g-delcount">節約 ${fmtKB(g.savings_kb)} / 削除 ${delCount}件</span>
-      <span style="flex:1"></span>
+      <span style="flex:1"></span><span class="gid">${esc(g.group_id)}</span>
       <button class="bulk b-reset" data-bulk="reset:${g.group_id}">${defaultAllKeep ? "推奨に戻す（全て残す）" : "推奨に戻す"}</button>
       <button class="bulk b-keep" data-bulk="allkeep:${g.group_id}">全て残す</button>
       <button class="bulk b-del" data-bulk="alldel:${g.group_id}">全て削除</button>
@@ -475,13 +485,13 @@ function renderGroups() {
 
 function bindGroupEvents(root) {
   root.querySelectorAll("[data-unctx]").forEach((b) => (b.onclick = () => unadoptContext(+b.dataset.unctx)));
-  root.querySelectorAll("[data-tgl]").forEach((b) => (b.onclick = () => togglePhoto(b.dataset.tgl)));
+  root.querySelectorAll("[data-set]").forEach((b) => (b.onclick = () => setPhotoAction(b.dataset.set)));
   root.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = () => bulkAction(b.dataset.bulk)));
   root.querySelectorAll("[data-lb]").forEach((img) => (img.onclick = () => openLightbox(+img.dataset.lb, img)));
   root.querySelectorAll("[data-cmp]").forEach((b) => (b.onclick = () => toggleCompare(+b.dataset.cmp)));
   // 確認済みのグループは、確認を取り消すまで選択を変更できない（サーバー側でも拒否する）
   const lockCard = (card) => {
-    card.querySelectorAll('[data-tgl], [data-bulk^="reset:"], [data-bulk^="allkeep:"], [data-bulk^="alldel:"], [data-unctx]').forEach((b) => { b.disabled = true; });
+    card.querySelectorAll('[data-set], [data-bulk^="reset:"], [data-bulk^="allkeep:"], [data-bulk^="alldel:"], [data-unctx]').forEach((b) => { b.disabled = true; });
   };
   if (root.classList && root.classList.contains("card") && root.classList.contains("reviewed")) lockCard(root);
   root.querySelectorAll(".card.reviewed").forEach(lockCard);
@@ -495,16 +505,16 @@ function renderSections() {
   // 不鮮明（グループ未所属のみ）
   const blurs = blurSectionItems();
   if (blurs.length) {
-    html += `<h2>不鮮明な写真（${blurs.length}件）</h2><div class="muted" style="margin-bottom:8px">「ぼやけ度」はこの実行の写真の中での相対的な順位で、下位ほど不鮮明です。既定では残す設定です</div><div class="card"><div class="photos">` + blurs.map((b) => {
+    html += `<h2>不鮮明な写真（${blurs.length}件）</h2><div class="muted" style="margin-bottom:8px">この実行の写真の中で、特にはっきりしていないものを集めました。既定では残す設定です</div><div class="card"><div class="photos">` + blurs.map((b) => {
       const act = cur.state.blur[b.item_id] || "keep";
       const pct = sharpPct.get(b.item_id);
       return `<div class="photo ${act === "delete" ? "del" : "keep"}">
-        <button class="cmpcheck ${compareSet.includes(b.item_id) ? "on" : ""}" data-cmp="${b.item_id}" title="比較に追加（複数選択できます・最大8枚）" aria-pressed="${compareSet.includes(b.item_id)}">${compareSet.includes(b.item_id) ? "✓" : ""}</button>
+        <button class="cmpcheck ${compareSet.includes(b.item_id) ? "on" : ""}" data-cmp="${b.item_id}" title="比較に追加（複数選択できます・最大8枚）" aria-pressed="${compareSet.includes(b.item_id)}">${compareSet.includes(b.item_id) ? "✓" : "＋"}</button>
         <img loading="lazy" src="${thumbURL(b)}" data-lb="${b.item_id}" alt="">
         <div class="fn">${esc(b.filename)}</div>
         <div class="meta">${fmtKB(b.size_kb)} / ${esc((b.datetime || "").replace("T", " "))}</div>
-        <div class="meta err">ぼやけ度: 下位${pct ?? "?"}%</div>
-        <div class="row"><button class="tgl ${act}" data-blur="${b.item_id}">${act === "keep" ? "残す" : "削除"}</button>
+        <div class="meta err">ぼやけている可能性があります</div>
+        <div class="row tglset"><button class="tgl keep ${act === "keep" ? "on" : ""}" data-blurset="${b.item_id}:keep">残す</button><button class="tgl delete ${act === "delete" ? "on" : ""}" data-blurset="${b.item_id}:delete">削除</button>
         </div></div>`;
     }).join("") + `</div></div>`;
   }
@@ -553,24 +563,27 @@ function renderSections() {
   }
 
   sec.innerHTML = html;
-  sec.querySelectorAll("[data-blur]").forEach((b) => (b.onclick = () => toggleBlur(+b.dataset.blur)));
+  sec.querySelectorAll("[data-blurset]").forEach((b) => (b.onclick = () => { const [iid, act] = b.dataset.blurset.split(":"); setBlurAction(+iid, act); }));
   sec.querySelectorAll("[data-adopt]").forEach((b) => (b.onclick = () => adoptMoment(+b.dataset.adopt)));
   sec.querySelectorAll("[data-ctxadopt]").forEach((b) => (b.onclick = () => adoptContext(+b.dataset.ctxadopt)));
   sec.querySelectorAll("[data-lb]").forEach((img) => (img.onclick = () => openLightbox(+img.dataset.lb, img)));
   sec.querySelectorAll("[data-cmp]").forEach((b) => (b.onclick = () => toggleCompare(+b.dataset.cmp)));
 }
 
-async function toggleBlur(itemId) {
-  const next = (cur.state.blur[itemId] || "keep") === "keep" ? "delete" : "keep";
+async function setBlurAction(itemId, next) {
+  if ((cur.state.blur[itemId] || "keep") === next) return;
   await api("PUT", `/api/runs/${cur.run.id}/blur`, { item_id: itemId, action: next });
   cur.state.blur[itemId] = next;
-  const btn = document.querySelector(`[data-blur="${itemId}"]`);
+  const btn = document.querySelector(`[data-blurset="${itemId}:keep"]`);
   if (btn) {
     const card = btn.closest(".photo");
-    if (card) { card.classList.toggle("del", next === "delete"); card.classList.toggle("keep", next === "keep"); }
-    btn.textContent = next === "keep" ? "残す" : "削除";
-    btn.classList.toggle("keep", next === "keep");
-    btn.classList.toggle("delete", next === "delete");
+    if (card) {
+      card.classList.toggle("del", next === "delete");
+      card.classList.toggle("keep", next === "keep");
+      card.querySelectorAll("[data-blurset]").forEach((b) => {
+        b.classList.toggle("on", b.dataset.blurset.split(":")[1] === next);
+      });
+    }
   }
   refreshSummary();
 }
@@ -588,10 +601,10 @@ function defaultActionOf(g, m) {
   return (g.people_warning || g.sequence_run || m.item_id === g.keep_item_id) ? "keep" : "delete";
 }
 
-async function togglePhoto(spec) {
-  const [gid, iid] = spec.split(":");
+async function setPhotoAction(spec) {
+  const [gid, iid, next] = spec.split(":");
   const st = groupState(gid);
-  const next = st.actions[iid].action === "keep" ? "delete" : "keep";
+  if (st.actions[iid].action === next) return;
   await api("PUT", `/api/runs/${cur.run.id}/selections`, { group_id: gid, item_id: +iid, action: next });
   const g0 = displayGroups().find((x) => x.group_id === gid);
   const m0 = g0 ? g0.members.find((x) => x.item_id === +iid) : null;
@@ -602,15 +615,15 @@ async function togglePhoto(spec) {
 }
 
 function updatePhotoTile(gid, iid) {
-  const btn = document.querySelector(`[data-tgl="${gid}:${iid}"]`);
+  const btn = document.querySelector(`[data-set="${gid}:${iid}:keep"]`);
   if (!btn) { refreshGroupCard(gid); return; }
   const tile = btn.closest(".photo");
   const a = groupState(gid).actions[iid];
   tile.classList.toggle("del", a.action === "delete");
   tile.classList.toggle("keep", a.action === "keep");
-  btn.textContent = a.action === "keep" ? "残す" : "削除";
-  btn.classList.toggle("keep", a.action === "keep");
-  btn.classList.toggle("delete", a.action === "delete");
+  tile.querySelectorAll("[data-set]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.set.split(":")[2] === a.action);
+  });
   let dot = tile.querySelector(".dot");
   if (a.source === "user" && !dot) {
     tile.querySelector(".cmpcheck").insertAdjacentHTML("afterend", '<span class="dot" title="推奨とは違う選択になっています（自分で変更した写真です）"></span>');
@@ -669,7 +682,7 @@ async function bulkAction(spec) {
     }
     refreshGroupCard(gid);
     refreshSummary();
-  });
+  }, 20000);
 }
 
 async function doExport() {
@@ -681,7 +694,7 @@ async function doExport() {
     const r = await api("POST", `/api/runs/${cur.run.id}/export`);
     cur.run.status = "approved"; cur.run.export_id = r.export_id;
     renderReview();
-    document.getElementById("sum-msg").innerHTML = `<span class="ok">削除リストを作成して承認しました（${r.summary.items}件 / ${fmtKB(r.summary.total_size_kb)}）。削除の実行はチャットで依頼してください</span>`;
+    document.getElementById("sum-msg").innerHTML = `<span class="ok">削除リストを作成して承認しました（${r.summary.items}件 / ${fmtKB(r.summary.total_size_kb)}）。上の「Muse への依頼文をコピー」を押して、チャットで依頼してください</span>`;
   } catch (e) { document.getElementById("sum-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 
@@ -695,13 +708,28 @@ async function doUnapprove() {
   } catch (e) { document.getElementById("sum-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 
+async function copyDeleteRequest() {
+  const text = `Googleフォト整理ツールで削除リストを承認しました（「${cur.run.label}」、実行ID: ${cur.run.id}）。この削除を実行してください。`;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  showToast("依頼文をコピーしました。Muse とのチャットに貼り付けて送ってください");
+}
+
 /* ---------------- 比較・ライトボックス ---------------- */
 function syncCompareChecks() {
   document.querySelectorAll("[data-cmp]").forEach((b) => {
     const on = compareSet.includes(+b.dataset.cmp);
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on);
-    b.textContent = on ? "✓" : "";
+    b.textContent = on ? "✓" : "＋";
   });
 }
 
