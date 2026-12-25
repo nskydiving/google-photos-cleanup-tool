@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Googleフォト整理ツール | Museに頼んで、Googleフォトの容量を空ける</title>
+<meta name="description" content="類似・重複・ブレた写真を見つけて、まとめて削除するお手伝いをする無料ツールです。インストールや削除はAIアシスタント（Muse）が行い、あなたは写真を選んで承認するだけ。解析は自分のPCの中だけで完結し、写真が外部に送信されることはありません。">
+<meta property="og:title" content="Googleフォト整理ツール">
+<meta property="og:description" content="Museに頼んで、Googleフォトの容量を空ける。あなたがやることは、写真を選んで承認するだけです。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nskydiving.github.io/google-photos-cleanup-tool/">
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #fffdf9;
+    --text: #3a3f44;
+    --muted: #6d7278;
+    --accent: #4f6f7a;
+    --accent-dark: #3d5963;
+    --border: #e2ddd2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+    line-height: 1.8;
+    font-size: 16px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { text-align: center; padding: 40px 0 8px; }
+  header h1 { font-size: 30px; margin: 0 0 10px; letter-spacing: 0.02em; }
+  header p { color: var(--muted); margin: 0; font-size: 16px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 26px;
+    margin-top: 22px;
+  }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  p { margin: 8px 0; }
+  ol, ul { margin: 8px 0; padding-left: 1.4em; }
+  li { margin: 5px 0; }
+  .lead { font-size: 17px; text-align: center; padding: 18px 8px 0; }
+  .request-box {
+    background: #f0eee8;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 14px 0 10px;
+    font-size: 15px;
+  }
+  .copy-btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 26px;
+    font-size: 15px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .copy-btn:hover { background: var(--accent-dark); }
+  .copy-note { color: var(--muted); font-size: 13px; margin-left: 10px; }
+  .safe li { margin: 7px 0; }
+  a { color: var(--accent-dark); }
+  .repo-link { text-align: center; margin-top: 26px; }
+  .repo-link a {
+    display: inline-block;
+    border: 1px solid var(--accent);
+    color: var(--accent-dark);
+    border-radius: 999px;
+    padding: 9px 24px;
+    text-decoration: none;
+    font-size: 15px;
+  }
+  .repo-link a:hover { background: #eef2f2; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 36px; }
+  @media (max-width: 560px) {
+    header h1 { font-size: 25px; }
+    section { padding: 20px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Googleフォト整理ツール</h1>
+    <p>Muse に頼んで、Googleフォトの容量を空ける</p>
+  </header>
+
+  <p class="lead">
+    Googleフォトの容量がいっぱいになっていませんか？<br>
+    このツールは、似た写真・重複した写真・ブレた写真を見つけて、まとめて削除するお手伝いをします。<br>
+    難しい操作は AI アシスタント（Muse）が行うので、PC の操作に詳しくなくても大丈夫です。
+  </p>
+
+  <section>
+    <h2>あなたがやることは4つだけ</h2>
+    <ol>
+      <li>Muse に頼む（下の文をコピーして送るだけ）</li>
+      <li>途中で許可やログインを求められたら、画面の案内どおりに操作する</li>
+      <li>写真の一覧から「残す／削除」を選ぶ</li>
+      <li>最後に削除リストを承認する</li>
+    </ol>
+    <p>プログラムの準備、写真のダウンロード、実際の削除は Muse が行います。</p>
+  </section>
+
+  <section>
+    <h2>Muse への頼み方</h2>
+    <p>次の文をコピーして、あなたの Muse に送ってください。あとは Muse が進めます。</p>
+    <div class="request-box" id="requestText">Googleフォト整理ツール（https://github.com/nskydiving/google-photos-cleanup-tool）を使って、私のGoogleフォトを整理したいです。リポジトリ内の docs/ai-setup.md の手順でセットアップから進めてください。私の操作が必要なときだけ、何をすればいいか分かりやすく教えてください。</div>
+    <button class="copy-btn" id="copyBtn" type="button">文をコピーする</button>
+    <span class="copy-note" id="copyNote"></span>
+  </section>
+
+  <section>
+    <h2>仕組み</h2>
+    <ol>
+      <li>Muse が、あなたの PC にツールを準備します</li>
+      <li>ツールが写真を解析して、似た写真や重複した写真の候補を一覧にします</li>
+      <li>あなたが画面で「残す／削除」を選び、削除リストを承認します</li>
+      <li>Muse が Googleフォトを開き、承認された写真だけを1件ずつ照合しながらゴミ箱へ移します</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>安心して使える理由</h2>
+    <ul class="safe">
+      <li>削除はゴミ箱への移動だけです。<strong>30日間は元に戻せます</strong>（ゴミ箱を空にすることはしません）</li>
+      <li>削除されるのは、あなたが選んで承認した写真だけです</li>
+      <li>他の人が共有した写真は対象になりません</li>
+      <li>解析は自分の PC の中だけで完結します。写真が外部に送信されることはありません</li>
+      <li>無料で使えます（MITライセンスのオープンソースです）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>必要なもの</h2>
+    <ul>
+      <li>Windows または Mac の PC</li>
+      <li>Muse（PC版）</li>
+      <li>ブラウザ（Chrome または Edge。PCに最初から入っているもので大丈夫です）</li>
+      <li>Googleアカウント（整理したい写真が入っているもの）</li>
+      <li>PCの空き容量（写真のデータの分に加えて、数GBの余裕）</li>
+    </ul>
+  </section>
+
+  <div class="repo-link">
+    <a href="https://github.com/nskydiving/google-photos-cleanup-tool">詳しい説明とソースコード（GitHub）</a>
+  </div>
+
+  <footer>
+    Googleフォト整理ツール — 無料・オープンソース（MITライセンス）
+  </footer>
+
+</div>
+<script>
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var text = document.getElementById('requestText').innerText;
+    var note = document.getElementById('copyNote');
+    function done() { note.textContent = 'コピーしました。Muse に貼り付けて送ってください。'; }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { note.textContent = 'コピーできませんでした。文を選択してコピーしてください。'; }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+</script>
+</body>
+</html>
