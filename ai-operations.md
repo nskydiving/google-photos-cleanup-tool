@@ -23,7 +23,7 @@ Googleフォト整理ツールは、画面操作だけでなく、チャット�
    - 件数と容量をユーザーに伝えてから開始する。削除リストは実行順に並んでいるので、先頭から順に進める
    - ブラウザで1件ずつ照合してゴミ箱へ。結果は delete-result.json に件ごとに記録
    - skipped / failed がある場合は、再挑戦が決着してから executed にする（完了処理の詳細は `delete-execution.md` §4）
-   - 完了後、結果ファイルの内容を `{"result": <delete-result.json のオブジェクト>}` の形で包んで `POST /api/runs/<run_id>/executed` に送り、状態を「削除実行済み」にする（包まずに送ると空の結果が保存されるので厳禁）。送信前に、結果ファイルの export_id / run_id が対象リストと一致することを確認する。送信後は `ai_ops.py show <run_id>` で status が executed になったことを確認し、集計を報告する
+   - 完了後、結果ファイルの内容を `{"result": <delete-result.json のオブジェクト>}` の形で包んで `POST /api/runs/<run_id>/executed` に送り、状態を「削除実行済み」にする（包まずに送ると空の結果が保存されるので厳禁）。送信前に、結果ファイルの export_id / run_id が対象リストと一致することを確認する。送信後は `ai_ops.py show <run_id>` で status が executed になったことを確認し、集計を報告する。あわせて `delete-execution.md` §4 の実行レポート（消したものの一覧・消せなかったもの・ゴミ箱からの戻し方をまとめた `execution-report.md`）を作ってユーザーに渡す
 3. ゴミ箱は空にしない（30日後の自動削除）
 
 ### 「◯◯年のデータを解析して」
