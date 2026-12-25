@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 実行データ（写真由来のデータを含むため Git 管理外）
+app.db
+app.db-shm
+app.db-wal
+features.db
+app/runs/
+app/server.log
+test-*/
+truth-*.json
+models/*.onnx
+*.zip
+app/uploads/

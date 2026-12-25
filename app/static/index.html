@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Googleフォト整理ツール</title>
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <img class="brand go-home" src="/static/icon.svg" alt="" aria-hidden="true" title="トップページへ戻る">
+  <h1 class="go-home" title="トップページへ戻る">Googleフォト整理ツール</h1>
+  <button id="btn-help" title="このツールの使い方を表示します">使い方</button>
+</header>
+<main id="app"></main>
+<div id="lightbox" class="hidden"><button id="lb-prev" title="前の写真（←）">‹</button><img id="lightbox-img" alt=""><button id="lb-next" title="次の写真（→）">›</button><div id="lightbox-cap"></div></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
