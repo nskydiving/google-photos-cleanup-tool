@@ -49,6 +49,7 @@ async function viewHome() {
   }).join("");
   app.innerHTML = `
     <h2>実行一覧</h2>
+    <p class="muted">「実行」は、写真をまとめて解析した単位です。一覧の「削除」は作業データだけが対象で、Googleフォトの写真は削除されません</p>
     <table><tr><th>ラベル</th><th>作成日時</th><th>写真</th><th>グループ</th><th>節約見込み</th><th>状態</th><th></th></tr>${rows || '<tr><td colspan="7" class="muted">まだ実行がありません</td></tr>'}</table>
     <h2>新規実行</h2>
     <div class="card"><div class="form-grid">
@@ -153,7 +154,7 @@ async function viewHome() {
   };
   app.querySelectorAll("[data-open]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); viewRun(a.dataset.open); }));
   app.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("この実行と作業データを削除しますか？")) return;
+    if (!confirm("この実行の記録と作業データを削除しますか？（Googleフォトの写真は削除されません）")) return;
     await api("DELETE", `/api/runs/${b.dataset.del}`);
     viewHome();
   }));
@@ -168,7 +169,7 @@ function viewHelp() {
     <h2>使い方</h2>
     <div class="card">
       <div class="guide-steps">
-        <div class="step"><b>1. 解析する</b><span>GoogleフォトからダウンロードしたZIPなどのファイルを指定すると、似た写真を自動でグループにまとめます</span></div>
+        <div class="step"><b>1. 解析する</b><span>GoogleフォトからダウンロードしたZIPなどのファイルを指定すると、似た写真を自動でグループにまとめます。写真の取り出し方が分からないときは、Muse に頼んでください</span></div>
         <div class="step"><b>2. 残す写真を選ぶ</b><span>グループごとに「残す／削除」を選びます。「おすすめ」の表示と「推奨に戻す」が目安になります。「確認済みにする」を押したグループは、確認を取り消すまで変更できなくなります</span></div>
         <div class="step"><b>3. 承認して削除</b><span>削除リストを作成して承認すると、AIがGoogleフォトで削除を実行します</span></div>
       </div>
@@ -186,10 +187,11 @@ function viewHelp() {
       <p><span class="badge">似ている写真</span> 同じ場面の撮り直しや連写など、構図が似ているもの</p>
       <p>「おすすめ」は、そのグループで容量が一番小さい写真につきます。「確認済みにする」は、そのグループを見終わった印です。操作バーの「確認済み n/N」で進み具合が分かります。</p>
       <p>「同じ場面の写真」「同時刻・別カメラの提案」は参考表示です。削除したいものが含まれていたら「候補グループにする」で候補に移せます。</p>
+      <p>動画は重複・類似の判定対象ではありません。入力に含まれていても、候補にはなりません。</p>
     </div>
     <div class="card help-sec">
       <h3>困ったとき</h3>
-      <p>画面が表示されない・真っ白なときは、アプリが起動しているか確認して、ページを再読み込みしてください。</p>
+      <p>画面が表示されない・真っ白なときは、ツールのフォルダにある start.command（Mac）／ start.bat（Windows）をダブルクリックして起動し直してから、ページを再読み込みしてください。それでも直らないときは Muse に相談してください。</p>
       <p>解析をやり直したいときは、ホームの「新規実行」から同じ入力でもう一度作成できます（以前の実行は残ります。選択は実行ごとに別です）。</p>
     </div>`;
   document.getElementById("help-back").onclick = () => {
