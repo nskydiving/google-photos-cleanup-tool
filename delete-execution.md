@@ -5,12 +5,12 @@ Googleフォト整理ツールが書き出した削除リストを、AIアシス
 
 ## 0. 前提
 - 対象はアプリで **承認済み（status=approved）** の実行のみ。未承認のリストは実行しない。失効したリストはアプリがファイルを削除するので、通常は残っていない
-- リストの場所: Mac の `~/work/google-photos-cleanup-tool/app/runs/<run_id>/delete-list-<export_id>.json`
-- 支援スクリプト: Mac の `~/work/google-photos-cleanup-tool/execute_delete_list.py`（検証・結果記録）。作業ディレクトリは `~/work/google-photos-cleanup-tool` とし、`.venv/bin/python execute_delete_list.py ...` の形で実行する
+- リストの場所: `app/runs/<run_id>/delete-list-<export_id>.json`（リポジトリのルートからの相対パス。以下のコマンドもルートで実行し、`.venv/bin/python` は Windows では `.venv\Scripts\python.exe` に読み替える）
+- 支援スクリプト: `execute_delete_list.py`（検証・結果記録）。`.venv/bin/python execute_delete_list.py ...` の形で実行する
 - 結果ファイル: リストと同じフォルダの `delete-result.json`（done/failed/skipped＋理由。キーはリストの id の場合と item_id の場合があり、支援スクリプトはファイル全体で優勢な形式を1つ選んで照合する）
 
 ## 1. 開始前チェック
-1. Mac からリストを取得し、`.venv/bin/python execute_delete_list.py check <list> --result <result>` を実行する
+1. リストを取得し、`.venv/bin/python execute_delete_list.py check <list> --result <result>` を実行する
    - 対象リストの同一性: リストの export_id / run_id と、`ai_ops.py show <run_id>` の export_id / selections_hash が一致することを確認する（別のランのリストを取り違えないため）
    - approved_at があること、superseded でないこと、削除対象が keep_filenames と一致しないこと（一致したら**全体停止**してユーザーに報告）
    - 合計件数・合計容量・理由別内訳を控える（完了報告と突き合わせる）
@@ -52,7 +52,7 @@ Googleフォト整理ツールが書き出した削除リストを、AIアシス
 1. `.venv/bin/python execute_delete_list.py summary <list> <result>` で最終集計を確認する
 2. ゴミ箱を開き、新しい順の項目が done の一覧と一致すること、残す写真が混ざっていないことを確認する（件数が多い場合は当日の分だけでもよい）。残す写真がゴミ箱にあったら、その場で復元して報告する
 3. skipped / failed がある場合は、理由別に再挑戦の方針（アルバム・目印の日時・Takeout の利用など）を立てて報告し、再挑戦が決着するまで executed にしない。再挑戦でも特定できず、ユーザーが受け入れた場合のみ、その旨を結果ファイルの note に残して executed に進む
-4. delete-result.json を Mac のランフォルダへ戻し、アプリの `POST /api/runs/<run_id>/executed` に、結果ファイルの内容を `{"result": <delete-result.json のオブジェクト>}` の形で包んで送り、status を executed にする（包まずに送ると空の結果が保存され、状態だけが進んでしまう）。送信前に結果ファイルの export_id / run_id が対象リストと一致することを確認し、送信後は `ai_ops.py show <run_id>` で status が executed になったことを確認する
+4. delete-result.json を確定させ、アプリの `POST /api/runs/<run_id>/executed` に、結果ファイルの内容を `{"result": <delete-result.json のオブジェクト>}` の形で包んで送り、status を executed にする（包まずに送ると空の結果が保存され、状態だけが進んでしまう）。送信前に結果ファイルの export_id / run_id が対象リストと一致することを確認し、送信後は `ai_ops.py show <run_id>` で status が executed になったことを確認する
 5. ユーザーへ報告する: done/failed/skipped 件数、失敗・スキップの一覧（ファイル名＋理由）、解放見込み容量（done 分の合計）
 6. **ゴミ箱は空にしない**。30日後の自動削除に任せる（その間は復元可能）ことを報告に明記する
 
