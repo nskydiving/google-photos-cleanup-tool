@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Googleフォト整理ツール | Museに頼んで、Googleフォトの容量を空ける</title>
-<meta name="description" content="類似・重複・ブレた写真を見つけて、まとめて削除するお手伝いをする無料ツールです。インストールや削除はAIアシスタント（Muse）が行い、あなたは写真を選んで承認するだけ。解析は自分のPCの中だけで完結し、写真が外部に送信されることはありません。">
+<title>Googleフォト整理ツール | AIアシスタントに頼んで、Googleフォトの容量を空ける</title>
+<meta name="description" content="類似・重複・ブレた写真を見つけて、まとめて削除するお手伝いをする無料ツールです。インストールや削除はブラウザを操作できるAIアシスタントが行い（Muse 推奨）、あなたは写真を選んで承認するだけ。解析は自分のPCの中だけで完結し、写真が外部に送信されることはありません。">
 <meta property="og:title" content="Googleフォト整理ツール">
-<meta property="og:description" content="Museに頼んで、Googleフォトの容量を空ける。あなたがやることは、写真を選んで承認するだけです。">
+<meta property="og:description" content="AIアシスタントに頼んで、Googleフォトの容量を空ける。あなたがやることは、写真を選んで承認するだけです。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nskydiving.github.io/google-photos-cleanup-tool/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f6f7a'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23ffffff'/%3E%3Cpath d='M10 50 L26 32 L38 44 L46 36 L54 44 L54 50 Z' fill='%23ffffff'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #f6f4ef;
     --card: #fffdf9;
     --text: #3a3f44;
-    --muted: #6d7278;
+    --muted: #5b6066;
     --accent: #4f6f7a;
     --accent-dark: #3d5963;
     --border: #e2ddd2;
@@ -67,6 +68,15 @@
   .copy-note { color: var(--muted); font-size: 13px; margin-left: 10px; }
   .safe li { margin: 7px 0; }
   a { color: var(--accent-dark); }
+  .shot { margin: 16px 0 4px; }
+  .shot img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: block;
+  }
+  .shot figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
   .repo-link { text-align: left; margin-top: 26px; }
   .repo-link a {
     display: inline-block;
@@ -90,30 +100,46 @@
 
   <header>
     <h1>Googleフォト整理ツール</h1>
-    <p>Muse に頼んで、Googleフォトの容量を空ける</p>
+    <p>AIアシスタントに頼んで、Googleフォトの容量を空ける</p>
   </header>
 
   <p class="lead">
-    Googleフォトの容量がいっぱいになっていませんか？<br>
-    このツールは、似た写真・重複した写真・ブレた写真を見つけて、まとめて削除するお手伝いをします。<br>
-    難しい操作は AI アシスタント（Muse）が行うので、PC の操作に詳しくなくても大丈夫です。
+    Googleフォトの容量がいっぱいになっていませんか？
+    このツールは、似た写真・重複した写真・ブレた写真を見つけて、まとめて削除するお手伝いをします。
+    難しい操作は AI アシスタントが行うので、PC の操作に詳しくなくても大丈夫です（Muse 推奨）。
   </p>
 
   <section>
-    <h2>あなたがやることは4つだけ</h2>
+    <h2>あなたがやることは5つだけ</h2>
     <ol>
-      <li>Muse に頼む（下の文をコピーして送るだけ）</li>
+      <li>AIアシスタントに頼む（下の文をコピーして送るだけ）</li>
       <li>途中で許可やログインを求められたら、画面の案内どおりに操作する</li>
+      <li>整理したい写真を用意する（画面からアップロードするか、Google Takeout で取り出したデータを使います。方法はAIアシスタントが案内します）</li>
       <li>写真の一覧から「残す／削除」を選ぶ</li>
       <li>最後に削除リストを承認する</li>
     </ol>
-    <p>プログラムの準備、写真のダウンロード、実際の削除は Muse が行います。</p>
+    <p>プログラムの準備と実際の削除はAIアシスタントが行います。</p>
+    <figure class="shot">
+      <img src="screenshot-select.png" alt="写真の一覧から残す写真と削除する写真を選ぶ画面">
+      <figcaption>写真を選ぶ画面の例です（写真はサンプルです）</figcaption>
+    </figure>
   </section>
 
   <section>
-    <h2>Muse への頼み方</h2>
-    <p>次の文をコピーして、あなたの Muse に送ってください。あとは Muse が進めます。</p>
-    <div class="request-box" id="requestText">Googleフォト整理ツール（https://github.com/nskydiving/google-photos-cleanup-tool）を使って、私のGoogleフォトを整理したいです。リポジトリ内の docs/ai-setup.md の手順でセットアップから進めてください。私の操作が必要なときだけ、何をすればいいか分かりやすく教えてください。</div>
+    <h2>必要なもの</h2>
+    <ul>
+      <li>Windows または Mac の PC</li>
+      <li>ブラウザを操作できるAIアシスタント（Muse 推奨）。Muse は Meta の AI アシスタントで、このツールの操作を代わりに進めてくれます。まだ使っていない方は、先に <a href="https://muse.ai">Muse の公式サイト</a> から用意してください</li>
+      <li>ブラウザ（Windows は PC に最初から入っている Edge で大丈夫です。Mac は Chrome が必要です）</li>
+      <li>Googleアカウント（整理したい写真が入っているもの）</li>
+      <li>PCの空き容量（写真のデータの分に加えて、数GBの余裕）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>AIアシスタントへの頼み方</h2>
+    <p>次の文をコピーして、あなたのAIアシスタントに送ってください。あとはAIアシスタントが進めます。</p>
+    <div class="request-box" id="requestText">Googleフォト整理ツール（https://github.com/nskydiving/google-photos-cleanup-tool）を使って、私のGoogleフォトを整理したいです。リポジトリ内の AGENTS.md の「第1部：利用を頼まれたAIへ」に従って、セットアップから進めてください。私の操作が必要なときだけ、何をすればいいか分かりやすく教えてください。</div>
     <button class="copy-btn" id="copyBtn" type="button">文をコピーする</button>
     <span class="copy-note" id="copyNote"></span>
   </section>
@@ -121,10 +147,11 @@
   <section>
     <h2>仕組み</h2>
     <ol>
-      <li>Muse が、あなたの PC にツールを準備します</li>
+      <li>AIアシスタントが、あなたの PC にツールを準備します</li>
+      <li>あなたが整理したい写真を用意します（画面からアップロードするか、Google Takeout で取り出したデータを使います）</li>
       <li>ツールが写真を解析して、似た写真や重複した写真の候補を一覧にします</li>
       <li>あなたが画面で「残す／削除」を選び、削除リストを承認します</li>
-      <li>Muse が Googleフォトを開き、承認された写真だけを1件ずつ照合しながらゴミ箱へ移します</li>
+      <li>AIアシスタントが Googleフォトを開き、承認された写真だけを1件ずつ照合しながらゴミ箱へ移します</li>
     </ol>
   </section>
 
@@ -136,17 +163,6 @@
       <li>他の人が共有した写真は対象になりません</li>
       <li>解析は自分の PC の中だけで完結します。写真が外部に送信されることはありません</li>
       <li>無料で使えます（MITライセンスのオープンソースです）</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>必要なもの</h2>
-    <ul>
-      <li>Windows または Mac の PC</li>
-      <li>Muse（PC版）</li>
-      <li>ブラウザ（Chrome または Edge。PCに最初から入っているもので大丈夫です）</li>
-      <li>Googleアカウント（整理したい写真が入っているもの）</li>
-      <li>PCの空き容量（写真のデータの分に加えて、数GBの余裕）</li>
     </ul>
   </section>
 
@@ -163,7 +179,7 @@
   document.getElementById('copyBtn').addEventListener('click', function () {
     var text = document.getElementById('requestText').innerText;
     var note = document.getElementById('copyNote');
-    function done() { note.textContent = 'コピーしました。Muse に貼り付けて送ってください。'; }
+    function done() { note.textContent = 'コピーしました。AIアシスタントに貼り付けて送ってください。'; }
     function fallback() {
       var ta = document.createElement('textarea');
       ta.value = text;
