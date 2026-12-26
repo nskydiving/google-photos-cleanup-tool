@@ -13,6 +13,7 @@ import hashlib
 import os
 import platform
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,17 @@ def sha256_of(path):
     return h.hexdigest()
 
 
+def ssl_context():
+    # python.org 版の Python では、標準の証明書ストアが空でモデルの
+    # ダウンロードが証明書エラーになることがある（Windows の更地で発生）。
+    # 依存パッケージに含めた certifi の証明書束があればそれを使う。
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return None
+
+
 def fetch_model(m):
     path = os.path.join(ROOT, m["file"])
     if os.path.isfile(path) and sha256_of(path) == m["sha"]:
@@ -98,7 +110,7 @@ def fetch_model(m):
     tmp = path + ".tmp"
     try:
         req = urllib.request.Request(m["url"], headers={"User-Agent": "gpt-setup"})
-        with urllib.request.urlopen(req) as r, open(tmp, "wb") as f:
+        with urllib.request.urlopen(req, context=ssl_context()) as r, open(tmp, "wb") as f:
             total = int(r.headers.get("Content-Length") or m["size"])
             done = 0
             next_mark = 0.25
