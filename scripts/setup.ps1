@@ -1,4 +1,4 @@
-# Googleフォト整理ツール セットアップスクリプト（Windows）
+﻿# Googleフォト整理ツール セットアップスクリプト（Windows）
 # 使い方:
 #   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1           導入する（済んだ段階は飛ばす。再実行で続きから進む）
 #   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Check    診断だけを行う（何も変更しない）
