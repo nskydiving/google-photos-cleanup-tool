@@ -72,7 +72,7 @@ if [ -z "$PY" ]; then
       ng "brew install に失敗しました"
       finish "FAILED: python" 1
     fi
-  else
+  elif [ "$(uname -s)" = "Darwin" ]; then
     info "Python のインストーラーをダウンロードして開きます"
     if ! curl -sS -L -o /tmp/python312.pkg "$PY312_PKG_URL"; then
       ng "インストーラーのダウンロードに失敗しました"
@@ -80,6 +80,9 @@ if [ -z "$PY" ]; then
     fi
     open /tmp/python312.pkg
     echo "SETUP_RESULT: NEEDS_USER_ACTION: Python のインストーラーを開きました。ユーザーがウィザードを最後まで進めてから、このスクリプトをもう一度実行してください"
+    exit 0
+  else
+    echo "SETUP_RESULT: NEEDS_USER_ACTION: Python 3.12 が必要です。お使いの OS のパッケージ管理（apt など）で Python 3.12 を入れてから、このスクリプトをもう一度実行してください"
     exit 0
   fi
   PY="$(find_py312 || true)"
