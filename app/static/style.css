@@ -496,4 +496,12 @@ button.primary.ready { box-shadow: 0 0 0 3px var(--accent-soft); font-weight: 70
 
 /* ---------- 確認済みグループは写真を畳む ---------- */
 .card.reviewed:not(.expanded) .photos { display: none; }
-.card.reviewed:not(.expanded) .card-head { margin-bottom: 0; }
+.card.reviewed:not(.expanded) .card-head { margin-bottom: 0; flex-wrap: nowrap; }
+/* 畳んだ状態では、確認を取り消すまで使えない一括操作ボタンを隠し、見出しを1行に収める */
+.card.reviewed:not(.expanded) .b-reset,
+.card.reviewed:not(.expanded) .b-keep,
+.card.reviewed:not(.expanded) .b-del { display: none; }
+.card.reviewed:not(.expanded) .g-badges { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card.reviewed:not(.expanded) .card-head .bulk,
+.card.reviewed:not(.expanded) .gdate,
+.card.reviewed:not(.expanded) .g-delcount { flex: none; }
