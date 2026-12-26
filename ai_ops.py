@@ -16,8 +16,15 @@ import os
 import sqlite3
 import sys
 
+# 出力の文字コードを UTF-8 にそろえる（Windows の地域設定によっては日本語を出力できないため）
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = os.environ.get("GPT_APP_DB") or (os.path.join(HERE, "app.db") if os.path.isfile(os.path.join(HERE, "app.db")) else os.path.expanduser("~/work/google-photos-cleanup-tool/app.db"))
+DB = os.environ.get("GPT_APP_DB") or os.path.join(HERE, "app.db")
 
 
 def rows():

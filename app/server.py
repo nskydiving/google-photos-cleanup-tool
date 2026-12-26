@@ -39,7 +39,18 @@ RUNS_DIR = os.path.join(APP_DIR, "runs")
 DB_PATH = os.path.join(TOOL_ROOT, "app.db")
 FEATURES_DB = os.path.join(TOOL_ROOT, "features.db")
 ANALYZE_PY = os.path.join(TOOL_ROOT, "analyze.py")
-VENV_PY = os.path.join(TOOL_ROOT, ".venv", "bin", "python")
+def _venv_python() -> str:
+    # 解析の実行に使う Python。仮想環境があればそれを使い、無ければサーバー自身の実行環境を使う
+    for cand in (
+        os.path.join(TOOL_ROOT, ".venv", "Scripts", "python.exe"),
+        os.path.join(TOOL_ROOT, ".venv", "bin", "python"),
+    ):
+        if os.path.isfile(cand):
+            return cand
+    return sys.executable
+
+
+VENV_PY = _venv_python()
 PORT = 8765
 
 os.makedirs(RUNS_DIR, exist_ok=True)
@@ -927,4 +938,9 @@ def main():
 
 
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     main()

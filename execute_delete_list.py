@@ -25,6 +25,13 @@ from collections import Counter
 from datetime import datetime
 
 
+# 出力の文字コードを UTF-8 にそろえる（Windows の地域設定によっては日本語を出力できないため）
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 def load(path: str) -> dict:
     return json.load(open(path, encoding="utf-8"))
 

@@ -44,6 +44,13 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import date, datetime, timedelta
 
+# 出力の文字コードを UTF-8 にそろえる（Windows の地域設定によっては日本語を出力できないため）
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 import numpy as np
 from PIL import Image, ImageOps
 
