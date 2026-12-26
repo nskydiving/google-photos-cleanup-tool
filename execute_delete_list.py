@@ -142,12 +142,12 @@ def _strategy_lines(item: dict) -> list:
     if loc.get("anchor_datetime"):
         lines.append(f"目印の日時 {loc['anchor_datetime']} の前後にグループの写真が並ぶ。まずその日時へ移動する")
     if not item.get("datetime") and loc.get("batch"):
-        lines.append(f"取得月 {loc['batch']} の並びから探す（日時のない写真は取得した月に並んでいることがある）")
+        lines.append(f"ダウンロードしたまとまり「{loc['batch']}」の並びから探す（日時のない写真は、ダウンロードしたまとまりの近くに並んでいることがある）")
     group = loc.get("group_filenames") or []
     if len(group) > 1:
         lines.append("同じグループの写真（" + "、".join(group) + "）が近くに並ぶ。どれか見つかれば周囲を探す")
     if not lines:
-        lines.append("日付・アルバム・目印・取得月の手がかりがない。ファイル名と寸法・容量で探し、特定できなければスキップにする")
+        lines.append("日付・アルバム・目印・取得した時期の手がかりがない。ファイル名と寸法・容量で探し、特定できなければスキップにする")
     return lines
 
 
@@ -182,7 +182,7 @@ def _item_lines(item: dict) -> list:
 def render_brief(dl: dict, res: dict | None = None) -> str:
     """ブラウザ作業用の指示文を削除リストから生成する（保存はしない）。
 
-    写真ごとに探し方（タイムライン／アルバム／目印の日時／取得月）を
+    写真ごとに探し方（タイムライン／アルバム／目印の日時／ダウンロードしたまとまり）を
     出し分け、同日の対象は塊で示す。結果ファイルが渡されたら
     done のアイテムは除く（再開用）。
     """

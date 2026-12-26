@@ -85,7 +85,7 @@ class BriefTest(unittest.TestCase):
         self.assertIn("写真群全体の時刻ずれ", text)
         self.assertIn("アルバム「サンプルアルバム」", text)
         self.assertIn("目印の日時 2026-09-10T09:33:00", text)
-        self.assertIn("取得月 2026-10", text)
+        self.assertIn("ダウンロードしたまとまり「2026-10」", text)
         self.assertIn("残す: KEEP1.jpeg（100.0 KB / 3024x4032）", text)
         self.assertIn("## 日付なし（2件）", text)
 
@@ -94,7 +94,7 @@ class BriefTest(unittest.TestCase):
         dl["items"][3]["locator"] = {"album": "src0", "batch": "2026-09"}
         text = edl.render_brief(dl)
         self.assertNotIn("アルバム「src0」", text)
-        self.assertIn("取得月 2026-09", text)
+        self.assertIn("ダウンロードしたまとまり「2026-09」", text)
 
     def test_done_items_excluded(self):
         res = {"results": {"1": {"status": "done"}}}
@@ -104,7 +104,7 @@ class BriefTest(unittest.TestCase):
         self.assertIn("B.HEIC", text)
 
     def test_no_clues_fallback(self):
-        # 日時・アルバム・目印・取得月・グループの手がかりが一切ない写真は、
+        # 日時・アルバム・目印・取得した時期・グループの手がかりが一切ない写真は、
         # 汎用の探し方（ファイル名と寸法・容量、特定できなければスキップ）になる
         dl = _brief_list()
         keep = {"filename": "KEEP1.jpeg", "size_kb": 100.0, "width": 3024, "height": 4032}
@@ -112,7 +112,7 @@ class BriefTest(unittest.TestCase):
         dl["summary"] = {"items": 5, "total_size_kb": 890.0, "by_reason": {"duplicate": 5}}
         self.assertEqual(edl.validate(dl), [])
         text = edl.render_brief(dl)
-        self.assertIn("日付・アルバム・目印・取得月の手がかりがない。ファイル名と寸法・容量で探し、特定できなければスキップにする", text)
+        self.assertIn("日付・アルバム・目印・取得した時期の手がかりがない。ファイル名と寸法・容量で探し、特定できなければスキップにする", text)
         self.assertIn("## 日付なし（3件）", text)
 
 

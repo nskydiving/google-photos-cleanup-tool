@@ -1,7 +1,7 @@
 """e2e: 実サーバーを起動し、HTTP越しに作成→解析→状態取得→削除リスト書き出しを通す。
 
 検証する流れ:
-- 入力ごとの batch（取得した月）が、状態取得の items と削除リストの locator に届く
+- 入力ごとの batch（取得した時期・まとまり）が、状態取得の items と削除リストの locator に届く
 - ファイル名の日付（Screenshot_20210529-195932）が datetime_source="filename" で拾われる
 - 削除リストの各アイテムに寸法と locator.group_filenames / thumb_url が入る
 
@@ -78,17 +78,24 @@ class E2EWorkflowTest(unittest.TestCase):
         self.assertEqual(data["run"]["status"], "reviewing", data["run"])
         return data
 
-    def test_invalid_batch_rejected(self):
-        # batch は YYYY-MM 形式のみ許可する（誤った月の手がかりを持ち込まない）
+    def test_batch_free_text(self):
+        # batch（取得した時期・まとまり）は自由な文字列を許可し、長すぎる値だけを拒否する
         src = os.path.join(self.tmp, "one.jpg")
         with open(src, "wb") as f:
             f.write(jpeg_bytes((10, 10, 10)))
-        for bad in ("2021/05", "2021-13", "May 2021"):
-            with self.assertRaises(urllib.error.HTTPError) as cm:
-                self.call("POST", "/api/runs", {
-                    "label": "BAD", "inputs": [{"path": src, "batch": bad}], "options": {},
-                })
-            self.assertEqual(cm.exception.code, 400, bad)
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.call("POST", "/api/runs", {
+                "label": "BAD", "inputs": [{"path": src, "batch": "あ" * 101}], "options": {},
+            })
+        self.assertEqual(cm.exception.code, 400)
+        created = self.call("POST", "/api/runs", {
+            "label": "FREE", "inputs": [{"path": src, "batch": "結婚式アルバム"}], "options": {},
+        })
+        data = self.wait_reviewing(created["run_id"])
+        desc = json.loads(data["run"]["input_desc"])
+        inputs = desc["inputs"] if isinstance(desc, dict) else desc
+        self.assertEqual(inputs[0]["batch"], "結婚式アルバム")
+        self.call("DELETE", f"/api/runs/{created['run_id']}")
 
     def test_full_workflow_with_batch(self):
         src = os.path.join(self.tmp, "src")

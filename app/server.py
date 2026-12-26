@@ -149,8 +149,8 @@ def load_candidates(run: sqlite3.Row) -> dict | None:
 
 
 def batch_by_prefix(run) -> dict:
-    """入力ごとの batch（ダウンロードした年月 "2021-05" 等）を、原画ルートの prefix へ対応付ける。
-    日付のない写真を Googleフォト上で探すときの手がかり（どの月の分として取得したか）。"""
+    """入力ごとの batch（ダウンロードした時期・まとまり "2026-12" 等）を、原画ルートの prefix へ対応付ける。
+    日付のない写真を Googleフォト上で探すときの手がかり（どのまとまりとして取得したか）。"""
     try:
         desc = json.loads(run["input_desc"] or "{}")
     except Exception:
@@ -196,7 +196,7 @@ def locator_info(run, cand: dict) -> dict:
 
 def enrich_candidates(run, cand: dict) -> dict:
     """候補データの各写真に、削除実行の手がかり（batch・寸法・日時の出所）を補う。
-    batch は入力（ダウンロードした月）から、寸法と出所は items の完全な情報から引く。"""
+    batch は入力（ダウンロードした時期・まとまり）から、寸法と出所は items の完全な情報から引く。"""
     if not cand:
         return cand
     info = locator_info(run, cand)
@@ -741,8 +741,8 @@ class Handler(BaseHTTPRequestHandler):
             if not os.path.exists(i["path"]):
                 return self.send_json({"error": f"入力が見つかりません: {i['path']}"}, 400)
             b = i.get("batch")
-            if b is not None and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", str(b)):
-                return self.send_json({"error": f"batch の形式が不正です（YYYY-MM で指定してください）: {b}"}, 400)
+            if b is not None and len(str(b).strip()) > 100:
+                return self.send_json({"error": f"batch（取得した時期・まとまり）は100文字以内で入力してください: {b}"}, 400)
         run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
         label = (body.get("label") or run_id).strip()
         opts = body.get("options") or {}

@@ -67,7 +67,7 @@ async function viewHome() {
         <input id="f-files" type="file" multiple accept=".zip,image/*,video/*" hidden>
       </div>
       <div id="f-inputs"></div>
-      <div class="muted">ファイルを選ぶと上にファイル名が並びます。各ファイルに「取得した月」（例: 2021-05）を入れておくと、撮影日時のない写真を削除するときに、Googleフォトでその月を探す手がかりになります（任意）</div>
+      <div class="muted">ファイルを選ぶと上にファイル名が並びます。各ファイルに「取得した時期・まとまり」（例: 「2026年12月」「結婚式アルバム」など）を入れておくと、撮影日時のない写真を削除するときの手がかりになります（任意）</div>
       <div>
         対象の期間（任意）:
         <select id="f-year"><option value="">年で選ぶ</option></select>
@@ -109,15 +109,29 @@ async function viewHome() {
   }
   const inputs = [];
   const renderInputs = () => {
-    document.getElementById("f-inputs").innerHTML = inputs.map((p, i) => `<div class="input-row"><input value="${esc(p.path)}" readonly><input data-batch="${i}" placeholder="取得した月（任意）: 2021-05" value="${esc(p.batch || "")}" style="width:200px"><button data-rm="${i}">削除</button></div>`).join("");
+    document.getElementById("f-inputs").innerHTML = inputs.map((p, i) => `<div class="input-row"><input value="${esc(p.path)}" readonly><input data-batch="${i}" placeholder="取得した時期・まとまり（任意）: 2026-12" value="${esc(p.batch || "")}" style="width:200px"><button data-rm="${i}">削除</button></div>`).join("");
     app.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { inputs.splice(+b.dataset.rm, 1); renderInputs(); }));
-    app.querySelectorAll("[data-batch]").forEach((b) => (b.onchange = () => { inputs[+b.dataset.batch].batch = b.value.trim(); suggestLabel(b.value.trim()); }));
+    app.querySelectorAll("[data-batch]").forEach((b) => (b.onchange = () => {
+      const nb = normBatch(b.value);
+      inputs[+b.dataset.batch].batch = nb || b.value.trim();
+      if (nb) b.value = nb;
+      suggestLabel(nb || b.value.trim());
+    }));
   };
   const addPath = (p) => { if (p && !inputs.some((x) => x.path === p)) { inputs.push({ path: p, batch: "" }); renderInputs(); } };
+  const normBatch = (v) => {
+    // 日付らしい書き方は形式をそろえる（「2026年12月」→「2026-12」、「2026年」→「2026」）。
+    // それ以外（アルバム名など）は自由な文字列としてそのまま使うため null を返す
+    const s = String(v || "").trim();
+    const m = s.match(/(20\d{2})[-/年](0?[1-9]|1[0-2])月?(?!\d)/);
+    if (m) return `${m[1]}-${m[2].padStart(2, "0")}`;
+    const y = s.match(/^(20\d{2})年?$/);
+    return y ? y[1] : null;
+  };
   const suggestLabel = (name) => {
     const el = document.getElementById("f-label");
     if (!el || el.value.trim() || !name) return;
-    const mm = String(name).match(/(20\d{2})[-_](0[1-9]|1[0-2])/);
+    const mm = String(name).match(/(20\d{2})[-_年](0?[1-9]|1[0-2])月?(?!\d)/);
     if (mm) { el.value = `${mm[1]}年${+mm[2]}月`; return; }
     const ym = String(name).match(/(20\d{2})/);
     if (ym) el.value = `${ym[1]}年`;
@@ -175,10 +189,10 @@ async function viewHome() {
     const msg = document.getElementById("f-msg");
     if (!inputs.length) { msg.innerHTML = '<span class="err">まず「ファイル（ZIP可）を選択」から、写真のファイルを選んでください</span>'; return; }
     const num = (id) => { const v = document.getElementById(id).value; return v === "" ? null : Number(v); };
-    // 取得した月は、入力欄の現在値をそのまま取り込む（change イベントの発火タイミングに依存しない）
-    app.querySelectorAll("[data-batch]").forEach((b) => { inputs[+b.dataset.batch].batch = b.value.trim(); });
-    const badBatch = inputs.find((p) => p.batch && !/^\d{4}-(0[1-9]|1[0-2])$/.test(p.batch));
-    if (badBatch) { msg.innerHTML = `<span class="err">取得した月は 2021-05 の形式で入力してください: ${esc(badBatch.batch)}</span>`; return; }
+    // 取得した時期・まとまりは、入力欄の現在値をそのまま取り込む（change イベントの発火タイミングに依存しない）
+    app.querySelectorAll("[data-batch]").forEach((b) => { inputs[+b.dataset.batch].batch = normBatch(b.value) || b.value.trim(); });
+    const badBatch = inputs.find((p) => p.batch && p.batch.length > 100);
+    if (badBatch) { msg.innerHTML = `<span class="err">取得した時期・まとまりは100文字以内で入力してください: ${esc(badBatch.batch)}</span>`; return; }
     try {
       const r = await api("POST", "/api/runs", {
         label: document.getElementById("f-label").value.trim(),

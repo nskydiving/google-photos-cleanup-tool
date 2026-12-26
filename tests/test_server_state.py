@@ -148,7 +148,7 @@ class ServerStateTest(unittest.TestCase):
         self.assertEqual(dl["items"][0]["reason"], "blurry")
 
     def test_delete_list_locator_enrichment(self):
-        # 実行時の手がかり: items の寸法と、入力の batch（取得した月）が削除リストに入る
+        # 実行時の手がかり: items の寸法と、入力の batch（取得した時期・まとまり）が削除リストに入る
         with server.db() as con:
             con.execute(
                 "UPDATE runs SET input_desc=? WHERE id='T1'",
@@ -247,7 +247,7 @@ class UtilTest(unittest.TestCase):
 
 
 class FrontendBatchContractTest(unittest.TestCase):
-    """画面の配線の静的契約: 新規実行フォームが batch（取得した月）を入力欄として持ち、
+    """画面の配線の静的契約: 新規実行フォームが batch（取得した時期・まとまり）を入力欄として持ち、
     作成リクエストに含めて送ること。ブラウザ操作の e2e は持たないため、
     送信ペイロードの形が壊れたらここで気付けるようにする。"""
 
