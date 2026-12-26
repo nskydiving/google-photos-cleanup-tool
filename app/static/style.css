@@ -345,8 +345,8 @@ details > summary:hover { background: var(--surface-2); }
 }
 #lb-prev, #lb-next {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
-  width: 48px; height: 48px; border-radius: 50%; padding: 0;
-  font-size: 24px; line-height: 1;
+  height: 48px; border-radius: 999px; padding: 0 20px;
+  font-size: 15px; font-weight: 600; line-height: 1;
   background: rgba(255, 255, 255, .12); color: #fff;
   border: 1px solid rgba(255, 255, 255, .18);
 }
@@ -469,3 +469,31 @@ details > summary:hover { background: var(--surface-2); }
 .run-executed [data-unctx],
 .run-executed [data-adopt],
 .run-executed [data-ctxadopt] { display: none; }
+
+/* ---------- ホームの合計・絞り込み・容量の内訳 ---------- */
+.total-freed { font-size: 14.5px; color: var(--text-2); margin: 4px 0 0; }
+.total-freed b { color: var(--text); font-size: 16px; }
+.hist-filter { margin: 12px 0 4px; font-size: 13.5px; color: var(--text-2); }
+.hist-filter select { height: 32px; border-radius: 999px; font-size: 13px; margin-left: 6px; }
+.cap-tag { font-size: 11px; color: var(--muted); }
+
+/* ---------- フォームへのドラッグ＆ドロップ ---------- */
+#f-card.dragover { outline: 2px dashed var(--accent); outline-offset: -6px; }
+
+/* ---------- レビュー画面の下部操作バー ---------- */
+#bottombar {
+  position: sticky; bottom: 12px; z-index: 25;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 999px; box-shadow: var(--shadow-m);
+  padding: 8px 10px 8px 20px; margin-top: 14px; font-size: 13.5px;
+}
+#bottombar .sp { flex: 1; }
+#bottombar button { flex: none; }
+
+/* ---------- 全グループ確認済みのときの承認ボタンの強調 ---------- */
+button.primary.ready { box-shadow: 0 0 0 3px var(--accent-soft); font-weight: 700; }
+
+/* ---------- 確認済みグループは写真を畳む ---------- */
+.card.reviewed:not(.expanded) .photos { display: none; }
+.card.reviewed:not(.expanded) .card-head { margin-bottom: 0; }

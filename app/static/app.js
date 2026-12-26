@@ -39,25 +39,29 @@ async function viewHome() {
   app.innerHTML = '<p class="muted">読み込み中…</p>';
   lastView = { type: "home" };
   const runs = await api("GET", "/api/runs");
-  const rows = runs.map((r) => {
+  const capOf = (r, s) => (r.status === "executed" ? (r.actual_kb ?? s.savings_kb) : s.savings_kb);
+  const rowHTML = (r) => {
     const s = r.summary ? JSON.parse(r.summary) : {};
+    const cap = capOf(r, s);
     return `<tr>
       <td><a href="#" data-open="${r.id}">${esc(r.label)}</a></td>
       <td>${esc((r.created_at || "").replace("T", " ").slice(0, 16))}</td>
       <td>${s.photos ?? "-"}</td><td>${s.groups ?? "-"}</td>
-      <td>${s.savings_kb ? fmtKB(s.savings_kb) : "-"}</td>
+      <td>${cap ? `${fmtKB(cap)} <span class="cap-tag">${r.status === "executed" ? "実績" : "見込み"}</span>` : "-"}</td>
       <td><span class="status" data-s="${esc(r.status)}">${esc(STATUS_JA[r.status] || r.status)}</span></td>
       <td><button class="del-record" data-del="${r.id}">記録を削除</button></td></tr>`;
-  }).join("");
+  };
+  const execRuns = runs.filter((r) => r.status === "executed");
+  const totalFreed = execRuns.reduce((a, r) => a + (capOf(r, r.summary ? JSON.parse(r.summary) : {}) || 0), 0);
   const nextRun = runs.find((r) => r.status === "approved") || runs.find((r) => r.status === "reviewing");
   const nextStep = nextRun ? `
     <div class="next-step"><div class="next-step-text"><b>次にやること</b><span>${nextRun.status === "approved" ? `「${esc(nextRun.label)}」は承認済みです。AIアシスタントに削除の実行を依頼できます。` : `「${esc(nextRun.label)}」の確認が途中です。`}<span id="next-step-detail"></span></span></div><button class="primary" data-open="${nextRun.id}">内容を確認する</button></div>` : "";
   app.innerHTML = `
     ${nextStep}
     <h2>新しく解析する</h2>
-    <div class="card"><div class="form-grid">
+    <div class="card" id="f-card"><div class="form-grid">
       <label>名前（あとで見分けるためのものです） <input id="f-label" placeholder="例: 2026年9月以降" style="width:220px"></label>
-      <div class="muted">解析したい写真・動画のファイル（ZIP可）を、下のボタンから指定してください（複数選択できます）</div>
+      <div class="muted">解析したい写真・動画のファイル（ZIP可）を、下のボタンから指定してください（複数選択できます）。ファイルをこの枠の中へドラッグ＆ドロップしても指定できます</div>
       <div class="input-row">
         <button id="f-pick-files" type="button">ファイル（ZIP可）を選択</button>
         <input id="f-files" type="file" multiple accept=".zip,image/*,video/*" hidden>
@@ -90,7 +94,9 @@ async function viewHome() {
     </div></div>
     <h2>解析の履歴</h2>
     <p class="muted">1回の解析ごとに、ここに履歴が増えます。各行の「記録を削除」は作業データだけが対象で、Googleフォトの写真は削除されません</p>
-    <table><tr><th>名前</th><th>作成日時</th><th>写真の数</th><th>グループの数</th><th>空く容量</th><th>状態</th><th></th></tr>${rows || '<tr><td colspan="7" class="muted">まだ解析がありません。上の「新しく解析する」から始められます</td></tr>'}</table>
+    ${execRuns.length ? `<p class="total-freed">これまでに空けた容量の合計: <b>${fmtKB(totalFreed)}</b>（削除実行済み ${execRuns.length} 件）</p>` : ""}
+    <div class="hist-filter"><label>状態で絞り込む <select id="h-filter"><option value="">全て</option><option value="reviewing">レビュー中</option><option value="approved">承認済み</option><option value="executed">削除実行済み</option><option value="running">解析中</option><option value="error">エラー</option></select></label></div>
+    <table><thead><tr><th>名前</th><th>作成日時</th><th>写真の数</th><th>グループの数</th><th>空く容量</th><th>状態</th><th></th></tr></thead><tbody id="h-rows"></tbody></table>
 `;
   if (nextRun && nextRun.status === "reviewing") {
     api("GET", `/api/runs/${nextRun.id}`).then((d) => {
@@ -105,9 +111,17 @@ async function viewHome() {
   const renderInputs = () => {
     document.getElementById("f-inputs").innerHTML = inputs.map((p, i) => `<div class="input-row"><input value="${esc(p.path)}" readonly><input data-batch="${i}" placeholder="取得した月（任意）: 2021-05" value="${esc(p.batch || "")}" style="width:200px"><button data-rm="${i}">削除</button></div>`).join("");
     app.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { inputs.splice(+b.dataset.rm, 1); renderInputs(); }));
-    app.querySelectorAll("[data-batch]").forEach((b) => (b.onchange = () => { inputs[+b.dataset.batch].batch = b.value.trim(); }));
+    app.querySelectorAll("[data-batch]").forEach((b) => (b.onchange = () => { inputs[+b.dataset.batch].batch = b.value.trim(); suggestLabel(b.value.trim()); }));
   };
   const addPath = (p) => { if (p && !inputs.some((x) => x.path === p)) { inputs.push({ path: p, batch: "" }); renderInputs(); } };
+  const suggestLabel = (name) => {
+    const el = document.getElementById("f-label");
+    if (!el || el.value.trim() || !name) return;
+    const mm = String(name).match(/(20\d{2})[-_](0[1-9]|1[0-2])/);
+    if (mm) { el.value = `${mm[1]}年${+mm[2]}月`; return; }
+    const ym = String(name).match(/(20\d{2})/);
+    if (ym) el.value = `${ym[1]}年`;
+  };
   const uploadPicked = async (fileList) => {
     const files = [...fileList];
     if (!files.length) return;
@@ -130,6 +144,7 @@ async function viewHome() {
         }).then((r) => r.json());
         if (res.error) throw new Error(res.error);
         paths.push(res.stored_path);
+        suggestLabel(f.name);
       }
       paths.forEach((p) => addPath(p));
       msg.textContent = "";
@@ -139,6 +154,10 @@ async function viewHome() {
   };
   document.getElementById("f-pick-files").onclick = () => document.getElementById("f-files").click();
   document.getElementById("f-files").onchange = (ev) => { uploadPicked(ev.target.files); ev.target.value = ""; };
+  const fCard = document.getElementById("f-card");
+  ["dragenter", "dragover"].forEach((ev) => fCard.addEventListener(ev, (e) => { e.preventDefault(); fCard.classList.add("dragover"); }));
+  ["dragleave", "drop"].forEach((ev) => fCard.addEventListener(ev, (e) => { e.preventDefault(); fCard.classList.remove("dragover"); }));
+  fCard.addEventListener("drop", (e) => { uploadPicked(e.dataTransfer.files); });
   // 対象期間: 「年で選ぶ」で1年分を自動入力（カレンダーで微調整も可）
   const thisYear = new Date().getFullYear();
   const yearSel = document.getElementById("f-year");
@@ -147,6 +166,8 @@ async function viewHome() {
     if (!yearSel.value) return;
     document.getElementById("f-from").value = `${yearSel.value}-01-01`;
     document.getElementById("f-to").value = `${yearSel.value}-12-31`;
+    const el = document.getElementById("f-label");
+    if (el && !el.value.trim()) el.value = `${yearSel.value}年`;
   };
   const periodFrom = () => document.getElementById("f-from").value || null;
   const periodTo = () => document.getElementById("f-to").value || null;
@@ -171,12 +192,23 @@ async function viewHome() {
       viewRun(r.run_id);
     } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}（直らないときは AIアシスタント（Muse 推奨）に相談してください）</span>`; }
   };
-  app.querySelectorAll("[data-open]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); viewRun(a.dataset.open); }));
-  app.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
-    if (!confirm("この解析の記録と作業データを削除しますか？（Googleフォトの写真は削除されません）")) return;
-    await api("DELETE", `/api/runs/${b.dataset.del}`);
-    viewHome();
-  }));
+  const bindRowEvents = () => {
+    app.querySelectorAll("[data-open]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); viewRun(a.dataset.open); }));
+    app.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("この解析の記録と作業データを削除しますか？（Googleフォトの写真は削除されません）")) return;
+      await api("DELETE", `/api/runs/${b.dataset.del}`);
+      viewHome();
+    }));
+  };
+  const renderRows = () => {
+    const f = (document.getElementById("h-filter") || {}).value || "";
+    const list = runs.filter((r) => !f || r.status === f);
+    document.getElementById("h-rows").innerHTML = list.length ? list.map(rowHTML).join("")
+      : `<tr><td colspan="7" class="muted">${runs.length ? "該当する解析がありません" : "まだ解析がありません。上の「新しく解析する」から始められます"}</td></tr>`;
+    bindRowEvents();
+  };
+  document.getElementById("h-filter").onchange = renderRows;
+  renderRows();
 }
 
 /* ---------------- 使い方ページ ---------------- */
@@ -251,12 +283,23 @@ async function viewRun(runId) {
   const data = await api("GET", `/api/runs/${runId}`);
   cur = data;
   if (data.run.status === "running") {
-    app.innerHTML = runHeadHTML(data.run) + `<div class="card"><p style="margin:0"><b>解析しています。</b>写真の枚数によっては数十分かかることがあります。この画面を開いたままお待ちください（自動で更新されます）。終わると、写真を選ぶ画面に切り替わります。</p></div><details><summary>詳しい記録を見る</summary><pre class="log" id="log"></pre></details>`;
+    app.innerHTML = runHeadHTML(data.run) + `<div class="card"><p style="margin:0"><b>解析しています。</b>写真の枚数によっては数十分かかることがあります。この画面を開いたままお待ちください（自動で更新されます）。終わると、写真を選ぶ画面に切り替わります。</p><p class="muted" id="run-progress" style="margin:10px 0 0"></p></div><details><summary>詳しい記録を見る</summary><pre class="log" id="log"></pre></details>`;
     bindBack();
     const tick = async () => {
       const l = await api("GET", `/api/runs/${runId}/log`).catch(() => null);
       const el = document.getElementById("log");
       if (l && el) el.textContent = l.log;
+      const prog = document.getElementById("run-progress");
+      if (prog) {
+        const started = new Date(data.run.created_at).getTime();
+        const sec = Math.max(0, Math.floor((Date.now() - started) / 1000));
+        let txt = `経過時間: ${Math.floor(sec / 60)}分${sec % 60}秒`;
+        if (l && l.log) {
+          const frac = [...l.log.trim().split("\n")].reverse().map((x) => x.match(/\d+\s*\/\s*\d+/)).find(Boolean);
+          if (frac) txt += `　処理状況: ${frac[0]}`;
+        }
+        prog.textContent = txt;
+      }
       const d2 = await api("GET", `/api/runs/${runId}`).catch(() => null);
       if (d2 && d2.run.status !== "running") { clearInterval(pollTimer); viewRun(runId); }
     };
@@ -343,6 +386,8 @@ function stateNote() {
   const run = cur.run;
   if (run.status === "approved") return "承認済みです。内容は固定され、ボタンは押せなくなっています。上の「AIへの依頼文をコピー」を押して、チャットに貼り付けて送ると、AIが削除を実行します。修正したい場合は「承認を取り消して修正する」を押してください（再度「削除リストを作成して承認する」が必要です）";
   if (run.status === "executed") return "削除は実行済みです。削除した写真はGoogleフォトのゴミ箱にあり、30日以内であれば戻せます。この画面では選択を変更できません";
+  const s = summaryCalc();
+  if (s.totalGroups > 0 && s.reviewed >= s.totalGroups) return "全てのグループを確認しました。「削除リストを作成して承認する」を押してください（この時点ではまだ写真は消えません）";
   if (run.exported_at) return "選択を変更したため、以前の削除リストは無効になりました。もう一度「削除リストを作成して承認する」を押してください";
   return "選び終わったら「削除リストを作成して承認する」を押してください（この時点ではまだ写真は消えません）";
 }
@@ -360,7 +405,15 @@ function refreshSummary() {
   set("sum-kb", fmtKB(s.kb));
   set("sum-byreason", Object.entries(s.byReason).map(([k, v]) => `${reasonName[k] || k}: ${v}`).join("、"));
   set("sum-reviewed", reviewedText(s));
+  set("bb-del", `${s.del}件`);
+  set("bb-kb", fmtKB(s.kb));
+  set("bb-reviewed", reviewedText(s));
   set("state-note", stateNote());
+  const allRev = s.totalGroups > 0 && s.reviewed >= s.totalGroups;
+  for (const id of ["btn-export", "bb-export"]) {
+    const b = document.getElementById(id);
+    if (b) b.classList.toggle("ready", allRev);
+  }
   const prog = document.getElementById("sum-prog-i");
   if (prog) prog.style.width = `${s.totalGroups ? Math.round(100 * s.reviewed / s.totalGroups) : 0}%`;
 }
@@ -425,6 +478,7 @@ function renderReview() {
     <div class="legend"><span>写真をクリックすると大きく見られます</span><span>写真の左上の「＋」を押すと、比べる候補に入ります</span><span><i class="dot-inline"></i>青い点は「おすすめと違う選択にした」印です</span></div>
     <div id="groups"></div>
     <div id="sections"></div>
+    ${run.status === "executed" ? "" : `<div id="bottombar"><span class="bb-stats">削除対象 <b id="bb-del">${s.del}件</b> / <b id="bb-kb">${fmtKB(s.kb)}</b>　<span id="bb-reviewed">${reviewedText(s)}</span></span><span class="sp"></span>${run.status === "approved" ? '<button class="primary" id="bb-copy">AIへの依頼文をコピー</button>' : '<button class="primary" id="bb-export">削除リストを作成して承認する</button>'}</div>`}
     <div id="cmpbar" class="hidden"></div>
     <div id="toast" class="hidden"></div>`;
   bindBack();
@@ -433,13 +487,18 @@ function renderReview() {
   document.getElementById("flt-q").oninput = (e) => { fltQ = e.target.value; renderGroups(); };
   const eb = document.getElementById("btn-export");
   if (eb) eb.onclick = doExport;
+  const bb = document.getElementById("bb-export");
+  if (bb) bb.onclick = doExport;
   const cb = document.getElementById("btn-copy-req");
   if (cb) cb.onclick = copyDeleteRequest;
+  const bc = document.getElementById("bb-copy");
+  if (bc) bc.onclick = copyDeleteRequest;
   const ub = document.getElementById("btn-unapprove");
   if (ub) ub.onclick = doUnapprove;
   renderGroups();
   renderSections();
   renderCmpBar();
+  refreshSummary();
   if (run.status === "executed") app.classList.add("run-executed"); else app.classList.remove("run-executed");
   if (run.status === "approved" || run.status === "executed") {
     document.querySelectorAll("[data-set], [data-bulk], [data-blurset], [data-unctx], [data-adopt], [data-ctxadopt]").forEach((b) => { b.disabled = true; });
@@ -489,6 +548,7 @@ function groupCardHTML(g) {
       <button class="bulk b-keep" data-bulk="allkeep:${g.group_id}" title="このグループの写真を全て残します">全て残す</button>
       <button class="bulk b-del" data-bulk="alldel:${g.group_id}" title="このグループの写真を全て削除対象にします">全て削除</button>
       <button class="bulk b-review ${st.reviewed ? "on" : ""}" data-bulk="review:${g.group_id}" title="${st.reviewed ? "確認を取り消します" : "このグループの確認を終えた印を付けます"}">${st.reviewed ? "確認を取り消す" : "確認済みにする"}</button>
+      ${st.reviewed ? `<button class="bulk b-expand" data-expand="${g.group_id}">写真を表示</button>` : ""}
       ${g.kind === "context" ? `<button data-unctx="${g.cluster_idx}">候補から外す</button>` : ""}
     </div>
     <div class="photos ${g.sequence_run ? "strip" : ""}">${g.members.map((m) => photoHTML(g, m, st)).join("")}</div>
@@ -516,6 +576,11 @@ function renderGroups() {
 }
 
 function bindGroupEvents(root) {
+  root.querySelectorAll("[data-expand]").forEach((b) => (b.onclick = () => {
+    const card = b.closest(".card");
+    const open = card.classList.toggle("expanded");
+    b.textContent = open ? "写真を隠す" : "写真を表示";
+  }));
   root.querySelectorAll("[data-unctx]").forEach((b) => (b.onclick = () => unadoptContext(+b.dataset.unctx)));
   root.querySelectorAll("[data-set]").forEach((b) => (b.onclick = () => setPhotoAction(b.dataset.set)));
   root.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = () => bulkAction(b.dataset.bulk)));
