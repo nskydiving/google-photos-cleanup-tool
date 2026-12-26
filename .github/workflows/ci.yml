@@ -57,3 +57,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Check
+
+  setup-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: セットアップを最初から最後まで実行する
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
