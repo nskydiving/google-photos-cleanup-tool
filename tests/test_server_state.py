@@ -239,5 +239,63 @@ class SafeUploadRelTest(unittest.TestCase):
         self.assertIsNone(server.safe_upload_rel(""))
 
 
+class HttpApiTest(unittest.TestCase):
+    """ハンドラを実際にHTTPで叩くテスト（アップロードの受け取り経路と、解析中の409）。
+    DBとアップロード先は一時ディレクトリに差し替え、実データには触らない。"""
+
+    def setUp(self):
+        import threading
+        from http.server import ThreadingHTTPServer
+        self.tmp = tempfile.mkdtemp()
+        self._orig_db = server.DB_PATH
+        self._orig_upload = server.UPLOAD_DIR
+        self._orig_running = server._running["run_id"]
+        server.DB_PATH = os.path.join(self.tmp, "app.db")
+        server.UPLOAD_DIR = os.path.join(self.tmp, "uploads")
+        server.db_init()
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.port = self.httpd.server_address[1]
+        self.th = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.th.start()
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        server.DB_PATH = self._orig_db
+        server.UPLOAD_DIR = self._orig_upload
+        server._running["run_id"] = self._orig_running
+
+    def post(self, path, body=b"", headers=None):
+        import http.client
+        con = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        con.request("POST", path, body=body, headers=headers or {})
+        res = con.getresponse()
+        data = res.read()
+        con.close()
+        return res.status, (json.loads(data) if data else {})
+
+    def test_upload_stores_file(self):
+        status, payload = self.post(
+            "/api/upload", body=b"JPEGDATA",
+            headers={"X-Upload-Id": "testup01", "X-Relpath": "sub/a.jpg"},
+        )
+        self.assertEqual(status, 200)
+        dest = os.path.join(self.tmp, "uploads", "testup01", "sub", "a.jpg")
+        self.assertEqual(payload["stored_path"], dest)
+        with open(dest, "rb") as f:
+            self.assertEqual(f.read(), b"JPEGDATA")
+
+    def test_create_run_conflict_while_analyzing(self):
+        server._running["run_id"] = "OTHER-RUN"
+        status, payload = self.post(
+            "/api/runs",
+            body=json.dumps({"inputs": [{"path": "/nonexistent.zip"}]}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, 409)
+        self.assertIn("解析中です", payload["error"])
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -103,6 +103,18 @@ class BriefTest(unittest.TestCase):
         self.assertNotIn("A.HEIC", text)
         self.assertIn("B.HEIC", text)
 
+    def test_no_clues_fallback(self):
+        # 日時・アルバム・目印・取得月・グループの手がかりが一切ない写真は、
+        # 汎用の探し方（ファイル名と寸法・容量、特定できなければスキップ）になる
+        dl = _brief_list()
+        keep = {"filename": "KEEP1.jpeg", "size_kb": 100.0, "width": 3024, "height": 4032}
+        dl["items"].append(_brief_item(5, 15, "E.jpeg", None, None, 170.0, keeps=[keep], loc={}))
+        dl["summary"] = {"items": 5, "total_size_kb": 890.0, "by_reason": {"duplicate": 5}}
+        self.assertEqual(edl.validate(dl), [])
+        text = edl.render_brief(dl)
+        self.assertIn("日付・アルバム・目印・取得月の手がかりがない。ファイル名と寸法・容量で探し、特定できなければスキップにする", text)
+        self.assertIn("## 日付なし（3件）", text)
+
 
 class CommandTest(unittest.TestCase):
     """record -> check / summary の往復と、拒否パス（PoC で手作業確認した範囲）。"""
