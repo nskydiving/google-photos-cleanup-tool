@@ -101,8 +101,12 @@ def _recover_zip_name(name: str) -> str:
     return name
 
 
-def collect_files(inputs: list[str], workdir: str) -> list[tuple[str, str]]:
-    """(実パス, 論理パス) のリストを返す。論理パスは入力間の同名衝突を避ける表示・識別用。"""
+def collect_files(inputs: list[str], workdir: str, errors_out: list | None = None) -> list[tuple[str, str]]:
+    """(実パス, 論理パス) のリストを返す。論理パスは入力間の同名衝突を避ける表示・識別用。
+
+    ZIP のエントリを取り出せなかった場合は、そのエントリだけを飛ばして続行し、
+    errors_out が渡されていれば {"filename", "rel_path", "error"} を追加する
+    （Windows で使えないファイル名などが該当する）。"""
     out: list[tuple[str, str]] = []
     for inp in inputs:
         if os.path.isdir(inp):
@@ -114,7 +118,16 @@ def collect_files(inputs: list[str], workdir: str) -> list[tuple[str, str]]:
                 for info in z.infolist():
                     if not (info.flag_bits & 0x800):
                         info.filename = _recover_zip_name(info.filename)
-                    z.extract(info, dest)
+                    try:
+                        z.extract(info, dest)
+                    except OSError as e:
+                        print(f"warn: ZIP から取り出せませんでした: {info.filename} ({e})", file=sys.stderr)
+                        if errors_out is not None:
+                            errors_out.append({
+                                "filename": os.path.basename(info.filename),
+                                "rel_path": f"{os.path.basename(inp)}!/{info.filename}",
+                                "error": f"zip extract failed: {e}",
+                            })
             _walk_into(dest, os.path.basename(inp) + "!", out)
         elif os.path.isfile(inp):
             out.append((inp, os.path.basename(inp)))
@@ -826,7 +839,8 @@ def analyze(args) -> dict:
     date_from = date.fromisoformat(args.date_from) if args.date_from else None
     date_to = date.fromisoformat(args.date_to) if args.date_to else None
     with tempfile.TemporaryDirectory(prefix="gphotos-analyze-") as workdir:
-        all_files = collect_files(args.input, workdir)
+        zip_errors: list[dict] = []
+        all_files = collect_files(args.input, workdir, zip_errors)
         thumbs_dir = os.path.join(args.out, "thumbs")
         os.makedirs(thumbs_dir, exist_ok=True)
 
@@ -929,7 +943,7 @@ def analyze(args) -> dict:
                         note_progress()
 
         items: list[dict] = []
-        errors: list[dict] = []
+        errors: list[dict] = list(zip_errors)
         for item_id, path, rel in image_files:
             r = results.get(item_id)
             m = meta[item_id]

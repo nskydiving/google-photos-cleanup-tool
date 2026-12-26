@@ -57,7 +57,7 @@ python3 -m venv .venv
 
 ダウンロード後に `shasum -a 256 models/*.onnx` で上の値と一致することを確認してください。モデルがない場合、CLIP がないと解析はエラーで止まります（`--no-clip` で pHash のみの解析は可能）。YuNet がない場合は顔検出だけが無効になります。
 
-Windows でも使えます。OS ごとのコマンドと注意点は `docs/ai-setup.md` にまとめてあります。動作確認は macOS / Python 3.12 で行っています（Windows での動作は未検証です）。
+Windows でも使えます。OS ごとのコマンドと注意点は `docs/ai-setup.md` にまとめてあります。動作確認は macOS の実機と、自動テスト（Windows / macOS）で行っています（Windows の実機での確認は行っていません）。
 
 ## 起動
 

@@ -9,11 +9,13 @@
 CLIP なし（pHash のみ）・顔検出なしで軽く回す。
 """
 import argparse
+import io
 import os
 import random
 import sys
 import tempfile
 import unittest
+import zipfile
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
@@ -42,6 +44,12 @@ def make_args(inputs, outdir, cache, date_from=None, date_to=None):
     )
 
 
+def _jpeg_bytes(img):
+    buf = io.BytesIO()
+    img.save(buf, "JPEG")
+    return buf.getvalue()
+
+
 class AnalyzeIntegrationTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -57,6 +65,22 @@ class AnalyzeIntegrationTest(unittest.TestCase):
         with open(os.path.join(self.a, "broken.jpg"), "wb") as f:
             f.write(b"this is not a jpeg")
         self.cache = os.path.join(self.tmp, "features.db")
+
+    def test_zip_entry_errors_do_not_abort(self):
+        # ZIP の1エントリを取り出せなくても、残りは返り、エラーとして記録されること
+        # （Windows で使えないファイル名のエントリを想定し、ここではファイルの下の階層で再現する）
+        src = os.path.join(self.tmp, "bad.zip")
+        good = _jpeg_bytes(noise_image(7))
+        with zipfile.ZipFile(src, "w") as z:
+            z.writestr("good.jpg", good)
+            z.writestr("good.jpg/child.jpg", good)
+        errors_out = []
+        workdir = os.path.join(self.tmp, "work")
+        os.makedirs(workdir)
+        files = analyze.collect_files([src], workdir, errors_out)
+        self.assertEqual([os.path.basename(p) for p, _ in files], ["good.jpg"])
+        self.assertEqual(len(errors_out), 1)
+        self.assertEqual(errors_out[0]["filename"], "child.jpg")
 
     def run_analyze(self, label, **kw):
         out = os.path.join(self.tmp, label)
