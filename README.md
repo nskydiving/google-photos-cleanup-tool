@@ -55,7 +55,7 @@ python3 -m venv .venv
 | `clip-vit-b32-vision-quantized.onnx` | Hugging Face の [Xenova/clip-vit-base-patch32](https://huggingface.co/Xenova/clip-vit-base-patch32/tree/main) の `onnx/vision_model_quantized.onnx` をダウンロードし、この名前に変えて配置（CLIP ViT-B/32 vision の量子化版。類似判定に使用） | 89,117,001 bytes | `583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299` |
 | `face_detection_yunet_2023mar.onnx` | OpenCV Zoo の [face_detection_yunet](https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx)（顔検出 YuNet。そのままの名前で配置） | 232,589 bytes | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` |
 
-ダウンロード後に `shasum -a 256 models/*.onnx` で上の値と一致することを確認してください。モデルがない場合、CLIP がないと解析はエラーで止まります（`--no-clip` で pHash のみの解析は可能）。YuNet がない場合は顔検出だけが無効になります。
+ダウンロード後に `shasum -a 256 models/*.onnx` で上の値と一致することを確認してください（セットアップスクリプトと CI が使う機械可読な定義の正本は `scripts/models.txt` です）。モデルがない場合、CLIP がないと解析はエラーで止まります（`--no-clip` で pHash のみの解析は可能）。YuNet がない場合は顔検出だけが無効になります。
 
 Windows でも使えます。OS ごとのコマンドと注意点は `docs/ai-setup.md` にまとめてあります。動作確認は macOS の実機と、自動テスト（Windows / macOS）で行っています（Windows の実機での確認は行っていません）。
 

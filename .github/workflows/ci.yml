@@ -26,12 +26,28 @@ jobs:
         uses: actions/cache@v4
         with:
           path: models
-          # 照合値の正本は scripts/setup.sh。モデルが変わったらそちらも変わるため、それをキーにする
-          key: models-${{ hashFiles('scripts/setup.sh') }}
+          # 照合値の正本は scripts/models.txt。その内容をキーにする
+          key: models-${{ hashFiles('scripts/models.txt') }}
       - name: モデルを取得する（キャッシュに無い場合）
         shell: bash
         run: |
           python - <<'PYEOF'
+          import hashlib, os, urllib.request
+          os.makedirs("models", exist_ok=True)
+          for line in open("scripts/models.txt", encoding="utf-8"):
+              line = line.strip()
+              if not line or line.startswith("#"):
+                  continue
+              _label, fname, url, sha, _size, _tag = [p.strip() for p in line.split("|")]
+              path = os.path.join("models", fname)
+              if os.path.exists(path) and hashlib.sha256(open(path, "rb").read()).hexdigest() == sha:
+                  print("cached:", path)
+                  continue
+              print("download:", path)
+              urllib.request.urlretrieve(url, path)
+              digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+              assert digest == sha, f"hash mismatch: {path}"
+          PYEOF'
           import hashlib, os, urllib.request
           MODELS = [
               ("https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/vision_model_quantized.onnx",

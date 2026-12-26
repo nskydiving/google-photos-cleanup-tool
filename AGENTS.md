@@ -43,6 +43,7 @@ Googleフォトの類似・重複・不鮮明な写真を見つけて選び、�
 - 静的ファイル（app/static/）はサーバー再起動なしで再読み込みすれば反映される。server.py と analyze.py の変更は再起動・再実行が必要
 - テストは `.venv/bin/python -m unittest discover -s tests`（標準ライブラリのみ。Windows では `.venv\Scripts\python.exe`）。コードを変更したら実行する
 - CI は GitHub Actions（`.github/workflows/ci.yml`）で、main への push とプルリクエストのたびに Windows と macOS でテストを実行する。モデルファイルは CI 側で取得して照合する（リポジトリには含めない）
+- セットアップは、`scripts/setup.sh` / `scripts/setup.ps1` が Python 3.12 を用意し、後半（仮想環境・依存・モデル・起動確認）は OS 共通の `scripts/setup.py` が担当する。モデルの定義（URL・ハッシュ・サイズ）の正本は `scripts/models.txt`
 - ドキュメントの区分: 現行は README.md / AGENTS.md / ai-operations.md / delete-execution.md と docs/ai-setup.md / docs/analyzer-readme.md。索引は docs/README.md。文書が矛盾したら、現行文書とコードを優先する
 
 ### Git と push のルール
