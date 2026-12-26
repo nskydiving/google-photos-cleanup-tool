@@ -709,7 +709,10 @@ async function doUnapprove() {
 }
 
 async function copyDeleteRequest() {
-  const text = `Googleフォト整理ツールで削除リストを承認しました（「${cur.run.label}」、実行ID: ${cur.run.id}）。この削除を実行してください。`;
+  const text = `Googleフォト整理ツール（https://github.com/nskydiving/google-photos-cleanup-tool）で、削除リストを承認しました。
+ツールのフォルダにある AGENTS.md の第1部と delete-execution.md を読んで、その手順と安全ルールに従って、この削除を実行してください。
+対象は「${cur.run.label}」（実行ID: ${cur.run.id}）です。
+削除はゴミ箱への移動のみで、ゴミ箱は空にしないでください。特定できない写真と共有写真は消さずに報告してください。`;
   try {
     await navigator.clipboard.writeText(text);
   } catch (e) {
