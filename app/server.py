@@ -36,9 +36,9 @@ def safe_upload_rel(relpath: str) -> str | None:
     return os.path.join(*parts)
 TOOL_ROOT = os.path.dirname(APP_DIR)
 STATIC_DIR = os.path.join(APP_DIR, "static")
-RUNS_DIR = os.path.join(APP_DIR, "runs")
-DB_PATH = os.path.join(TOOL_ROOT, "app.db")
-FEATURES_DB = os.path.join(TOOL_ROOT, "features.db")
+RUNS_DIR = os.environ.get("GPT_RUNS_DIR") or os.path.join(APP_DIR, "runs")
+DB_PATH = os.environ.get("GPT_APP_DB") or os.path.join(TOOL_ROOT, "app.db")
+FEATURES_DB = os.environ.get("GPT_FEATURES_DB") or os.path.join(TOOL_ROOT, "features.db")
 ANALYZE_PY = os.path.join(TOOL_ROOT, "analyze.py")
 def _venv_python() -> str:
     # 解析の実行に使う Python。仮想環境があればそれを使い、無ければサーバー自身の実行環境を使う
@@ -52,7 +52,7 @@ def _venv_python() -> str:
 
 
 VENV_PY = _venv_python()
-PORT = 8765
+PORT = int(os.environ.get("GPT_PORT") or "8765")
 
 os.makedirs(RUNS_DIR, exist_ok=True)
 

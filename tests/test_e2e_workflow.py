@@ -150,6 +150,32 @@ class E2EWorkflowTest(unittest.TestCase):
         after = self.call("GET", f"/api/runs/{run_id}")
         self.assertEqual(after["run"]["status"], "approved")
 
+    def test_japanese_label_and_filenames(self):
+        # 日本語の名前（ラベル）・ファイル名・batch が、状態取得と削除リストまでそのまま届くこと
+        src = os.path.join(self.tmp, "srcjp")
+        os.makedirs(src)
+        dup = jpeg_bytes((200, 30, 30))
+        zip_path = os.path.join(src, "結婚式.zip")
+        with zipfile.ZipFile(zip_path, "w") as z:
+            z.writestr("結婚式の写真1.jpg", dup)
+            z.writestr("結婚式の写真2.jpg", dup)
+        created = self.call("POST", "/api/runs", {
+            "label": "2026年12月",
+            "inputs": [{"path": zip_path, "batch": "結婚式アルバム"}],
+            "options": {},
+        })
+        data = self.wait_reviewing(created["run_id"])
+        names = {i["filename"] for i in data["candidates"]["items"]}
+        self.assertEqual(names, {"結婚式の写真1.jpg", "結婚式の写真2.jpg"})
+        for i in data["candidates"]["items"]:
+            self.assertEqual(i.get("batch"), "結婚式アルバム")
+        exp = self.call("POST", f"/api/runs/{created['run_id']}/export", {})
+        dl = json.load(open(exp["file"], encoding="utf-8"))
+        self.assertTrue(dl["items"])
+        for item in dl["items"]:
+            self.assertEqual(item["locator"]["batch"], "結婚式アルバム")
+            self.assertIn(item["filename"], {"結婚式の写真1.jpg", "結婚式の写真2.jpg"})
+
     def test_approval_state_machine(self):
         # 承認まわりの状態遷移ガード（削除の安全規則）:
         # 未承認では実行結果を記録できない / 承認中は選択変更も再承認もできない /
