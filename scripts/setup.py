@@ -94,11 +94,21 @@ def ssl_context():
     # python.org 版の Python では、標準の証明書ストアが空でモデルの
     # ダウンロードが証明書エラーになることがある（Windows の更地で発生）。
     # 依存パッケージに含めた certifi の証明書束があればそれを使う。
+    # setup.py 自体はシステムの Python で動くため、certifi は仮想環境側に
+    # しか入っていないことがある。両方を探す。
+    candidates = []
     try:
         import certifi
-        return ssl.create_default_context(cafile=certifi.where())
+        candidates.append(certifi.where())
     except Exception:
-        return None
+        pass
+    venv = os.path.join(ROOT, ".venv")
+    candidates.append(os.path.join(venv, "Lib", "site-packages", "certifi", "cacert.pem"))
+    candidates.append(os.path.join(venv, "lib", "python3.12", "site-packages", "certifi", "cacert.pem"))
+    for cafile in candidates:
+        if cafile and os.path.isfile(cafile):
+            return ssl.create_default_context(cafile=cafile)
+    return None
 
 
 def fetch_model(m):
