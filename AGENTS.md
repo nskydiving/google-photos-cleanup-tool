@@ -42,6 +42,7 @@ Googleフォトの類似・重複・不鮮明な写真を見つけて選び、�
 - 削除まわりの仕様を変えるときは、docs/ai-setup.md / docs/analyzer-readme.md と delete-execution.md / ai-operations.md も合わせて直す
 - 静的ファイル（app/static/）はサーバー再起動なしで再読み込みすれば反映される。server.py と analyze.py の変更は再起動・再実行が必要
 - テストは `.venv/bin/python -m unittest discover -s tests`（標準ライブラリのみ。Windows では `.venv\Scripts\python.exe`）。コードを変更したら実行する
+- CI は GitHub Actions（`.github/workflows/ci.yml`）で、main への push とプルリクエストのたびに Windows と macOS でテストを実行する。モデルファイルは CI 側で取得して照合する（リポジトリには含めない）
 - ドキュメントの区分: 現行は README.md / AGENTS.md / ai-operations.md / delete-execution.md と docs/ai-setup.md / docs/analyzer-readme.md。索引は docs/README.md。文書が矛盾したら、現行文書とコードを優先する
 
 ### Git と push のルール
