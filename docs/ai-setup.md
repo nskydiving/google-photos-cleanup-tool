@@ -74,9 +74,7 @@ Windows で `py -3.12` とするのは、複数の Python がある環境で 3.1
 
 ### C3. モデルファイルの配置
 
-`models/` フォルダを作り、2つのファイルを置く。入手元と照合値の正本は `../README.md` のセットアップ節の表。
-
-（URL・ハッシュ・サイズの正本は `scripts/models.txt`。以下はその転記）
+`models/` フォルダを作り、2つのファイルを置く。入手元と照合値の正本は `scripts/models.txt`（以下はその転記）。
 
 1. CLIP モデル: https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/vision_model_quantized.onnx をダウンロードし、ファイル名を `clip-vit-b32-vision-quantized.onnx` に変えて `models/` に置く（89,117,001 bytes）
 2. 顔検出モデル: https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx をダウンロードし、そのままの名前で `models/` に置く（232,589 bytes）
