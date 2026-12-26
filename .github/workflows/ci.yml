@@ -53,3 +53,7 @@ jobs:
           PYEOF
       - name: テストを実行する
         run: python -m unittest discover -s tests
+      - name: セットアップスクリプトの診断を実行する（Windows のみ）
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Check
