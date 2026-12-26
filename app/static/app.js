@@ -174,35 +174,44 @@ function viewHelp() {
     <h2>使い方</h2>
     <div class="card">
       <div class="guide-steps">
-        <div class="step"><b>1. 解析する</b><span>GoogleフォトからダウンロードしたZIPなどのファイルを指定すると、似た写真を自動でグループにまとめます。写真の取り出し方が分からないときは、AIアシスタント（Muse 推奨）に頼んでください</span></div>
-        <div class="step"><b>2. 残す写真を選ぶ</b><span>グループごとに「残す／削除」を選びます。「おすすめ」の表示と「推奨に戻す」が目安になります。「確認済みにする」を押したグループは、確認を取り消すまで変更できなくなります</span></div>
-        <div class="step"><b>3. 承認して削除</b><span>削除リストを作成して承認したら、画面に出る「AIへの依頼文をコピー」を押して、お使いのAIアシスタントのチャットに貼り付けて送ってください。AIがGoogleフォトで削除を実行します</span></div>
+        <div class="step"><span class="step-no">1</span><div><b>解析する</b><span class="step-text">GoogleフォトからダウンロードしたZIP（写真をまとめたファイル）などのファイルを指定すると、似た写真を自動でグループにまとめます。写真の取り出し方が分からないときは、AIアシスタント（Muse 推奨）に頼んでください</span></div></div>
+        <div class="step"><span class="step-no">2</span><div><b>残す写真を選ぶ</b><span class="step-text">グループごとに「残す／削除」を選びます。「おすすめ」の表示と「推奨に戻す」が目安になります。「確認済みにする」を押したグループは、確認を取り消すまで変更できなくなります</span></div></div>
+        <div class="step"><span class="step-no">3</span><div><b>承認して削除</b><span class="step-text">削除リストを作成して承認したら、画面に出る「AIへの依頼文をコピー」を押して、お使いのAIアシスタントのチャットに貼り付けて送ってください。AIがGoogleフォトで削除を実行します</span></div></div>
       </div>
     </div>
-    <div class="card help-sec">
+    <div class="card help-sec" id="help-safety">
       <h3>安全について</h3>
-      <p>解析と選択の段階では、元の写真は変更されません。削除されるのは、承認したあとにAIが実行するときだけです。</p>
-      <p>削除はGoogleフォトのゴミ箱への移動です。ゴミ箱の中で30日間は復元できます（30日を過ぎると自動で完全に削除されます）。</p>
-      <p>共有写真（他の人が所有する写真）は削除できないため、対象になりません。実行時に共有写真と分かったものは、消さずに報告されます。</p>
+      <ul class="help-list">
+        <li><b>解析と選択の段階では、元の写真は変更されません。</b>削除されるのは、承認したあとにAIが実行するときだけです</li>
+        <li><b>削除はGoogleフォトのゴミ箱への移動です。</b>ゴミ箱の中で30日間は復元できます（30日を過ぎると自動で完全に削除されます）</li>
+        <li><b>共有写真（他の人が所有する写真）は対象になりません。</b>実行時に共有写真と分かったものは、消さずに報告されます</li>
+      </ul>
     </div>
-    <div class="card help-sec">
+    <div class="card help-sec" id="help-screen">
       <h3>画面の見方</h3>
-      <p><span class="badge">重複（同じ写真）</span> 同じ写真が2回アップロードされたもの。再圧縮や形式が違っても中身は同じ写真です</p>
-      <p><span class="badge">ほぼ同じ写真</span> 別々に撮られた写真ですが、見た目がほぼ同じもの（連写の近いコマなど）</p>
-      <p><span class="badge">似ている写真</span> 同じ場面の撮り直しや連写など、構図が似ているもの</p>
+      <div class="defs">
+        <span class="badge">重複（同じ写真）</span><p>同じ写真が2回アップロードされたもの。再圧縮や形式が違っても中身は同じ写真です</p>
+        <span class="badge">ほぼ同じ写真</span><p>別々に撮られた写真ですが、見た目がほぼ同じもの（連写の近いコマなど）</p>
+        <span class="badge">似ている写真</span><p>同じ場面の撮り直しや連写など、構図が似ているもの</p>
+      </div>
       <p>「おすすめ」は、そのグループで容量が一番小さい写真につきます。「確認済みにする」は、そのグループを見終わった印です。操作バーの「確認済み n/N」で進み具合が分かります。</p>
       <p>「同じ場面の写真」「同時刻・別カメラの提案」は参考表示です。削除したいものが含まれていたら「候補グループにする」で候補に移せます。</p>
       <p>動画は重複・類似の判定対象ではありません。入力に含まれていても、候補にはなりません。</p>
     </div>
-    <div class="card help-sec">
+    <div class="card help-sec" id="help-trouble">
       <h3>困ったとき</h3>
-      <p>画面が表示されない・真っ白なときは、ツールのフォルダにある start.command（Mac）／ start.bat（Windows）をダブルクリックして起動し直してから、ページを再読み込みしてください。それでも直らないときは AIアシスタント（Muse 推奨）に相談してください。</p>
-      <p>解析をやり直したいときは、ホームの「新しく解析する」から同じ入力でもう一度作成できます（以前の解析は残ります。選択は解析ごとに別です）。</p>
-    </div>`;
-  document.getElementById("help-back").onclick = () => {
+      <ul class="help-list">
+        <li><b>画面が表示されない・真っ白なとき:</b> ツールのフォルダにある起動用のファイル（Mac は start.command、Windows は start.bat）をダブルクリックして起動し直してから、ページを再読み込みしてください。それでも直らないときは AIアシスタント（Muse 推奨）に相談してください</li>
+        <li><b>解析をやり直したいとき:</b> ホームの「新しく解析する」から同じ入力でもう一度作成できます（以前の解析は残ります。選択は解析ごとに別です）</li>
+      </ul>
+    </div>
+    <p><button id="help-back2">← 戻る</button></p>`;
+  const back = () => {
     if (lastView.type === "run") viewRun(lastView.id);
     else viewHome();
   };
+  document.getElementById("help-back").onclick = back;
+  document.getElementById("help-back2").onclick = back;
 }
 
 /* ---------------- 実行ビュー ---------------- */

@@ -387,9 +387,14 @@ details > summary:hover { background: var(--surface-2); }
 
 /* ---------- 使い方ガイド（ホーム） ---------- */
 .guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.guide-steps .step b { display: block; color: var(--accent); font-size: 13.5px; margin-bottom: 3px; }
-.guide-steps .step span { display: block; font-size: 13px; color: var(--text-2); line-height: 1.6; }
-@media (max-width: 720px) { .guide-steps { grid-template-columns: 1fr; } }
+.guide-steps .step { display: flex; gap: 12px; align-items: flex-start; }
+.guide-steps .step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; margin-top: 1px; }
+.guide-steps .step b { display: block; color: var(--accent); font-size: 15px; margin-bottom: 4px; }
+.guide-steps .step-text { display: block; font-size: 14.5px; color: var(--text-2); line-height: 1.75; }
+@media (max-width: 720px) {
+  .guide-steps { grid-template-columns: 1fr; gap: 0; }
+  .guide-steps .step + .step { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px; }
+}
 
 /* ---------- 状態ガイド文 ---------- */
 .state-note { margin: 0 0 12px; color: var(--text-2); font-size: 13.5px; line-height: 1.6; background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; }
@@ -422,7 +427,14 @@ details > summary:hover { background: var(--surface-2); }
 #btn-help:hover { background: var(--accent-soft); }
 
 /* ---------- 使い方ページ ---------- */
-.help-sec h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
-.help-sec p { margin: 0 0 8px; font-size: 13.5px; color: var(--text-2); line-height: 1.65; }
+.help-sec { scroll-margin-top: calc(var(--header-h) + 12px); }
+.help-sec h3 { font-size: 16.5px; font-weight: 600; margin: 0 0 10px; }
+.help-sec p { margin: 0 0 12px; font-size: 15px; color: var(--text-2); line-height: 1.8; }
 .help-sec p:last-child { margin-bottom: 0; }
-.help-sec .badge { margin-right: 6px; }
+.help-list { margin: 0; padding-left: 20px; }
+.help-list li { font-size: 15px; color: var(--text-2); line-height: 1.8; margin-bottom: 10px; }
+.help-list li:last-child { margin-bottom: 0; }
+.help-list b { color: var(--text); }
+.defs { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; margin-bottom: 12px; }
+.defs p { margin: 0; }
+.defs .badge { margin-top: 4px; white-space: nowrap; align-self: start; justify-self: start; }
