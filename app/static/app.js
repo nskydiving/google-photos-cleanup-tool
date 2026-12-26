@@ -511,8 +511,8 @@ function renderSections() {
       return `<div class="photo ${act === "delete" ? "del" : "keep"}">
         <button class="cmpcheck ${compareSet.includes(b.item_id) ? "on" : ""}" data-cmp="${b.item_id}" title="比較に追加（複数選択できます・最大8枚）" aria-pressed="${compareSet.includes(b.item_id)}">${compareSet.includes(b.item_id) ? "✓" : "＋"}</button>
         <img loading="lazy" src="${thumbURL(b)}" data-lb="${b.item_id}" alt="">
+        <div class="meta main">${esc((b.datetime || "日付なし").replace("T", " "))} / ${fmtKB(b.size_kb)}</div>
         <div class="fn">${esc(b.filename)}</div>
-        <div class="meta">${fmtKB(b.size_kb)} / ${esc((b.datetime || "").replace("T", " "))}</div>
         <div class="meta err">ぼやけている可能性があります</div>
         <div class="row tglset"><button class="tgl keep ${act === "keep" ? "on" : ""}" data-blurset="${b.item_id}:keep">残す</button><button class="tgl delete ${act === "delete" ? "on" : ""}" data-blurset="${b.item_id}:delete">削除</button>
         </div></div>`;
