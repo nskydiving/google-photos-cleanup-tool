@@ -82,6 +82,25 @@ def _walk_into(root_dir: str, prefix: str, out: list[tuple[str, str]]) -> None:
             out.append((p, f"{prefix}/{os.path.relpath(p, root_dir)}"))
 
 
+def _recover_zip_name(name: str) -> str:
+    """UTF-8 フラグのない ZIP のファイル名を復旧する。
+
+    日本語 Windows で作られた ZIP は、ファイル名が cp932 で記録され、UTF-8 フラグも
+    立っていない。zipfile はその場合 cp437 で読むため、名前が文字化けする。
+    cp437 でバイト列に戻して cp932 で読み直し、日本語が現れた場合だけ採用する。
+    """
+    try:
+        recovered = name.encode("cp437").decode("cp932")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return name
+    if recovered != name and any(
+        "\u3040" <= ch <= "\u30ff" or "\u3400" <= ch <= "\u9fff" or "\uff00" <= ch <= "\uffef"
+        for ch in recovered
+    ):
+        return recovered
+    return name
+
+
 def collect_files(inputs: list[str], workdir: str) -> list[tuple[str, str]]:
     """(実パス, 論理パス) のリストを返す。論理パスは入力間の同名衝突を避ける表示・識別用。"""
     out: list[tuple[str, str]] = []
@@ -92,7 +111,10 @@ def collect_files(inputs: list[str], workdir: str) -> list[tuple[str, str]]:
             dest = os.path.join(workdir, f"zip{len(out)}")
             os.makedirs(dest, exist_ok=True)
             with zipfile.ZipFile(inp) as z:
-                z.extractall(dest)
+                for info in z.infolist():
+                    if not (info.flag_bits & 0x800):
+                        info.filename = _recover_zip_name(info.filename)
+                    z.extract(info, dest)
             _walk_into(dest, os.path.basename(inp) + "!", out)
         elif os.path.isfile(inp):
             out.append((inp, os.path.basename(inp)))

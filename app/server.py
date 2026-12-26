@@ -16,6 +16,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import webbrowser
 import zipfile
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -932,8 +933,8 @@ def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     url = f"http://127.0.0.1:{PORT}/"
     print(f"Googleフォト整理ツール: {url}", flush=True)
-    if "--open" in sys.argv and sys.platform == "darwin":
-        subprocess.Popen(["open", url])
+    if "--open" in sys.argv:
+        webbrowser.open(url)
     srv.serve_forever()
 
 
