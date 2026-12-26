@@ -47,25 +47,6 @@ jobs:
               urllib.request.urlretrieve(url, path)
               digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
               assert digest == sha, f"hash mismatch: {path}"
-          PYEOF'
-          import hashlib, os, urllib.request
-          MODELS = [
-              ("https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/vision_model_quantized.onnx",
-               "models/clip-vit-b32-vision-quantized.onnx",
-               "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299"),
-              ("https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
-               "models/face_detection_yunet_2023mar.onnx",
-               "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"),
-          ]
-          os.makedirs("models", exist_ok=True)
-          for url, path, sha in MODELS:
-              if os.path.exists(path) and hashlib.sha256(open(path, "rb").read()).hexdigest() == sha:
-                  print("cached:", path)
-                  continue
-              print("download:", path)
-              urllib.request.urlretrieve(url, path)
-              digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
-              assert digest == sha, f"hash mismatch: {path}"
           PYEOF
       - name: テストを実行する
         run: python -m unittest discover -s tests
