@@ -60,7 +60,7 @@ async function viewHome() {
     ${nextStep}
     <h2>新しく解析する</h2>
     <div class="card" id="f-card"><div class="form-grid">
-      <label>名前（あとで見分けるためのものです） <input id="f-label" placeholder="例: 2026年9月以降" style="width:220px"></label>
+      <label>名前（あとで見分けるためのものです） <input id="f-label" placeholder="例: 2026年" style="width:220px"></label>
       <div class="muted">解析したい写真・動画のファイル（ZIP可）を、下のボタンから指定してください（複数選択できます）。ファイルをこの枠の中へドラッグ＆ドロップしても指定できます</div>
       <div class="input-row">
         <button id="f-pick-files" type="button">ファイル（ZIP可）を選択</button>
