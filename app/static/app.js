@@ -123,7 +123,7 @@ async function viewHome() {
     // 日付らしい書き方は形式をそろえる（「2026年12月」→「2026-12」、「2026年」→「2026」）。
     // それ以外（アルバム名など）は自由な文字列としてそのまま使うため null を返す
     const s = String(v || "").trim();
-    const m = s.match(/(20\d{2})[-/年](0?[1-9]|1[0-2])月?(?!\d)/);
+    const m = s.match(/^(20\d{2})[-/年](0?[1-9]|1[0-2])月?$/);
     if (m) return `${m[1]}-${m[2].padStart(2, "0")}`;
     const y = s.match(/^(20\d{2})年?$/);
     return y ? y[1] : null;
