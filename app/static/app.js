@@ -155,7 +155,7 @@ async function viewHome() {
         },
       });
       viewRun(r.run_id);
-    } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}（直らないときは Muse に相談してください）</span>`; }
+    } catch (e) { msg.innerHTML = `<span class="err">${esc(e.message)}（直らないときは AIアシスタント（Muse 推奨）に相談してください）</span>`; }
   };
   app.querySelectorAll("[data-open]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); viewRun(a.dataset.open); }));
   app.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
@@ -174,9 +174,9 @@ function viewHelp() {
     <h2>使い方</h2>
     <div class="card">
       <div class="guide-steps">
-        <div class="step"><b>1. 解析する</b><span>GoogleフォトからダウンロードしたZIPなどのファイルを指定すると、似た写真を自動でグループにまとめます。写真の取り出し方が分からないときは、Muse に頼んでください</span></div>
+        <div class="step"><b>1. 解析する</b><span>GoogleフォトからダウンロードしたZIPなどのファイルを指定すると、似た写真を自動でグループにまとめます。写真の取り出し方が分からないときは、AIアシスタント（Muse 推奨）に頼んでください</span></div>
         <div class="step"><b>2. 残す写真を選ぶ</b><span>グループごとに「残す／削除」を選びます。「おすすめ」の表示と「推奨に戻す」が目安になります。「確認済みにする」を押したグループは、確認を取り消すまで変更できなくなります</span></div>
-        <div class="step"><b>3. 承認して削除</b><span>削除リストを作成して承認したら、画面に出る「Muse への依頼文をコピー」を押して、チャットに貼り付けて送ってください。AIがGoogleフォトで削除を実行します</span></div>
+        <div class="step"><b>3. 承認して削除</b><span>削除リストを作成して承認したら、画面に出る「AIへの依頼文をコピー」を押して、お使いのAIアシスタントのチャットに貼り付けて送ってください。AIがGoogleフォトで削除を実行します</span></div>
       </div>
     </div>
     <div class="card help-sec">
@@ -196,7 +196,7 @@ function viewHelp() {
     </div>
     <div class="card help-sec">
       <h3>困ったとき</h3>
-      <p>画面が表示されない・真っ白なときは、ツールのフォルダにある start.command（Mac）／ start.bat（Windows）をダブルクリックして起動し直してから、ページを再読み込みしてください。それでも直らないときは Muse に相談してください。</p>
+      <p>画面が表示されない・真っ白なときは、ツールのフォルダにある start.command（Mac）／ start.bat（Windows）をダブルクリックして起動し直してから、ページを再読み込みしてください。それでも直らないときは AIアシスタント（Muse 推奨）に相談してください。</p>
       <p>解析をやり直したいときは、ホームの「新しく解析する」から同じ入力でもう一度作成できます（以前の解析は残ります。選択は解析ごとに別です）。</p>
     </div>`;
   document.getElementById("help-back").onclick = () => {
@@ -241,7 +241,7 @@ async function viewRun(runId) {
     return;
   }
   if (!data.candidates) {
-    app.innerHTML = runHeadHTML(data.run) + `<p class="err">解析に失敗しました。</p><p>もう一度試しても直らないときは、Muse に相談してください。詳しい記録は下にあります。</p><pre class="log" id="log"></pre>`;
+    app.innerHTML = runHeadHTML(data.run) + `<p class="err">解析に失敗しました。</p><p>もう一度試しても直らないときは、AIアシスタント（Muse 推奨）に相談してください。詳しい記録は下にあります。</p><pre class="log" id="log"></pre>`;
     bindBack();
     const l = await api("GET", `/api/runs/${runId}/log`).catch(() => null);
     if (l) document.getElementById("log").textContent = l.log;
@@ -317,7 +317,7 @@ function summaryCalc() {
 
 function stateNote() {
   const run = cur.run;
-  if (run.status === "approved") return "承認済みです。内容は固定され、ボタンは押せなくなっています。上の「Muse への依頼文をコピー」を押して、チャットに貼り付けて送ると、AIが削除を実行します。修正したい場合は「承認を取り消して修正する」を押してください（再度「削除リストを作成して承認する」が必要です）";
+  if (run.status === "approved") return "承認済みです。内容は固定され、ボタンは押せなくなっています。上の「AIへの依頼文をコピー」を押して、チャットに貼り付けて送ると、AIが削除を実行します。修正したい場合は「承認を取り消して修正する」を押してください（再度「削除リストを作成して承認する」が必要です）";
   if (run.status === "executed") return "削除を実行済みです";
   if (run.exported_at) return "以前の削除リストは変更により無効になっています。再度「削除リストを作成して承認する」を押してください";
   return "選び終わったら「削除リストを作成して承認する」を押してください（この時点ではまだ写真は消えません）";
@@ -387,7 +387,7 @@ function renderReview() {
         <label><input type="checkbox" id="flt-unrev" ${fltUnrev ? "checked" : ""}> 未確認のみ</label>
         <select id="sort"><option value="savings" ${fltSort === "savings" ? "selected" : ""}>容量順</option><option value="date" ${fltSort === "date" ? "selected" : ""}>日時順</option></select>
         <span class="sp"></span>
-        ${run.status === "executed" ? '<span class="ok">削除は実行済みです</span>' : run.status === "approved" ? '<button class="primary" id="btn-copy-req">Muse への依頼文をコピー</button>' : '<button class="primary" id="btn-export" title="削除対象の一覧ファイルを作り、その内容で承認します。承認すると、AIが削除を実行できる状態になります（この時点ではまだ写真は消えません）">削除リストを作成して承認する</button>'}
+        ${run.status === "executed" ? '<span class="ok">削除は実行済みです</span>' : run.status === "approved" ? '<button class="primary" id="btn-copy-req">AIへの依頼文をコピー</button>' : '<button class="primary" id="btn-export" title="削除対象の一覧ファイルを作り、その内容で承認します。承認すると、AIが削除を実行できる状態になります（この時点ではまだ写真は消えません）">削除リストを作成して承認する</button>'}
         ${run.status === "approved" ? '<button id="btn-unapprove" title="承認を取り消して、選択を修正できる状態に戻します。削除リストは削除されるので、修正後に再度「削除リストを作成して承認する」が必要です">承認を取り消して修正する</button>' : ""}
       </div>
     </div>
@@ -694,7 +694,7 @@ async function doExport() {
     const r = await api("POST", `/api/runs/${cur.run.id}/export`);
     cur.run.status = "approved"; cur.run.export_id = r.export_id;
     renderReview();
-    document.getElementById("sum-msg").innerHTML = `<span class="ok">削除リストを作成して承認しました（${r.summary.items}件 / ${fmtKB(r.summary.total_size_kb)}）。上の「Muse への依頼文をコピー」を押して、チャットで依頼してください</span>`;
+    document.getElementById("sum-msg").innerHTML = `<span class="ok">削除リストを作成して承認しました（${r.summary.items}件 / ${fmtKB(r.summary.total_size_kb)}）。上の「AIへの依頼文をコピー」を押して、チャットで依頼してください</span>`;
   } catch (e) { document.getElementById("sum-msg").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
 }
 
@@ -723,7 +723,7 @@ async function copyDeleteRequest() {
     document.execCommand("copy");
     ta.remove();
   }
-  showToast("依頼文をコピーしました。Muse とのチャットに貼り付けて送ってください");
+  showToast("依頼文をコピーしました。AIアシスタントのチャットに貼り付けて送ってください");
 }
 
 /* ---------------- 比較・ライトボックス ---------------- */
