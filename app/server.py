@@ -112,6 +112,31 @@ def write_json_file(path: str, obj) -> None:
         json.dump(obj, f, ensure_ascii=False, indent=1)
 
 
+def executed_actual_kb(run) -> float | None:
+    """実行済みランの実際に空いた容量（KB）を、削除リストと実行結果から算出する。
+    実行結果で done になった項目の容量だけを合計する。実行結果ファイルが
+    ない場合は、承認された削除リストの合計を返す。算出できなければ None。"""
+    fp = run["export_file"]
+    if not fp or not os.path.isfile(fp):
+        return None
+    dl = read_json_file(fp)
+    if not dl:
+        return None
+    result = read_json_file(os.path.join(run_dir(run["id"]), "delete-result.json"))
+    if not result:
+        total = (dl.get("summary") or {}).get("total_size_kb")
+        return float(total) if total is not None else None
+    results = result.get("results") or {}
+    total = 0.0
+    for it in dl.get("items") or []:
+        # 実行結果のキーは、記録した時期によりリスト内の連番（id）と
+        # 写真の item_id のどちらかになっているため、両方を確認する
+        r = results.get(str(it.get("id"))) or results.get(str(it.get("item_id"))) or {}
+        if r.get("status") == "done":
+            total += float(it.get("size_kb") or 0)
+    return round(total, 1)
+
+
 def run_dir(run_id: str) -> str:
     return os.path.join(RUNS_DIR, run_id)
 
@@ -543,6 +568,8 @@ class Handler(BaseHTTPRequestHandler):
             for r in rows:
                 d = dict(r)
                 d["disk_kb"] = round(dir_size(run_dir(r["id"])) / 1024, 1)
+                if r["status"] == "executed":
+                    d["actual_kb"] = executed_actual_kb(r)
                 out.append(d)
             return self.send_json(out)
         m = re.match(r"^/api/runs/([\w-]+)$", path)

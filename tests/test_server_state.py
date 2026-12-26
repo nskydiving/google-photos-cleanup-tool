@@ -216,6 +216,35 @@ class UtilTest(unittest.TestCase):
             self.assertEqual(server.read_json_file(p), {"a": 1, "b": "あ"})
             self.assertIsNone(server.read_json_file(os.path.join(d, "none.json")))
 
+    def test_executed_actual_kb_counts_done_only(self):
+        # 実行済みランの実績容量は、実行結果で done の項目だけを合計する
+        with tempfile.TemporaryDirectory() as d:
+            old_runs_dir = server.RUNS_DIR
+            server.RUNS_DIR = os.path.join(d, "runs")
+            try:
+                os.makedirs(os.path.join(server.RUNS_DIR, "T1"))
+                fp = os.path.join(server.RUNS_DIR, "T1", "delete-list-test.json")
+                server.write_json_file(fp, {
+                    "summary": {"items": 4, "total_size_kb": 1000.0},
+                    "items": [
+                        {"id": 1, "item_id": 101, "size_kb": 100.0},
+                        {"id": 2, "item_id": 102, "size_kb": 200.0},
+                        {"id": 3, "item_id": 103, "size_kb": 300.0},
+                        {"id": 4, "item_id": 104, "size_kb": 400.0},
+                    ],
+                })
+                # 実行結果のキーは連番（id）の時期と item_id の時期があるため、両方を混在させる
+                server.write_json_file(os.path.join(server.RUNS_DIR, "T1", "delete-result.json"), {
+                    "results": {"1": {"status": "done"}, "102": {"status": "skip"}, "3": {"status": "done"}, "104": {"status": "done"}},
+                })
+                run = {"id": "T1", "export_file": fp}
+                self.assertEqual(server.executed_actual_kb(run), 800.0)
+                # 実行結果がない場合は、承認された削除リストの合計を返す
+                os.remove(os.path.join(server.RUNS_DIR, "T1", "delete-result.json"))
+                self.assertEqual(server.executed_actual_kb(run), 1000.0)
+            finally:
+                server.RUNS_DIR = old_runs_dir
+
 
 class FrontendBatchContractTest(unittest.TestCase):
     """画面の配線の静的契約: 新規実行フォームが batch（取得した月）を入力欄として持ち、
