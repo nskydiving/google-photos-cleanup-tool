@@ -137,6 +137,14 @@ def fetch_model(m):
     return True
 
 
+def runtime_importable(vpy):
+    # 解析に使う部品が実際に読み込めるかを確認する。
+    # Windows で VC++ ランタイムが無いと、サーバーは起動しても
+    # 解析の部品（onnxruntime）が読み込めず、解析が全て失敗する。
+    code = "import onnxruntime, cv2, numpy, PIL, pillow_heif"
+    return subprocess.run([vpy, "-c", code], capture_output=True).returncode == 0
+
+
 def main():
     check_only = "--check" in sys.argv
 
@@ -161,6 +169,10 @@ def main():
     if check_only:
         if vpy:
             ok("仮想環境: あり")
+            if runtime_importable(vpy):
+                ok("解析部品: 読み込み可能")
+            else:
+                ng("解析部品: 読み込めません（VC++ ランタイム不足の可能性があります）")
         else:
             info("仮想環境: なし")
         for m in models:
@@ -193,6 +205,13 @@ def main():
         ng("依存パッケージの導入に失敗しました")
         finish("FAILED: pip", 1)
     ok("依存パッケージを入れました")
+
+    # --- 解析部品の読み込み確認 ---
+    if runtime_importable(vpy):
+        ok("解析部品の読み込みを確認しました")
+    else:
+        ng("解析に必要な部品が読み込めませんでした（Windows の場合は VC++ ランタイム不足の可能性があります）")
+        finish("FAILED: runtime", 1)
 
     # --- モデル ---
     os.makedirs("models", exist_ok=True)

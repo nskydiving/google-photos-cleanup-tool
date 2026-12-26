@@ -39,6 +39,7 @@ if ($Check -and -not (Has-Py312)) {
   }
   Info 'Python 3.12 は未導入です'
   if (Test-Path '.venv\Scripts\python.exe') { Ok '仮想環境: あり' } else { Info '仮想環境: なし' }
+  if ((Test-Path "$env:SystemRoot\System32\msvcp140.dll") -or (Test-Path "$env:SystemRoot\SysWOW64\msvcp140.dll")) { Ok 'VC++ ランタイム: あり' } else { Info 'VC++ ランタイム: なし（導入時に自動で入れます）' }
   foreach ($line in Get-Content 'scripts\models.txt' -Encoding UTF8) {
     if ($line -match '^\s*#' -or $line -match '^\s*$') { continue }
     $parts = $line.Split('|')
@@ -69,6 +70,22 @@ if (-not (Has-Py312)) {
   }
 }
 Ok "Python: $(& py -3.12 --version)"
+
+# --- VC++ ランタイム（解析部品 onnxruntime の動作に必要） ---
+function Has-VCRuntime {
+  return (Test-Path "$env:SystemRoot\System32\msvcp140.dll") -or (Test-Path "$env:SystemRoot\SysWOW64\msvcp140.dll")
+}
+if (Has-VCRuntime) {
+  Ok 'VC++ ランタイム: あり'
+} elseif ($Check) {
+  Info 'VC++ ランタイム: なし（導入時に自動で入れます）'
+} else {
+  Info 'VC++ ランタイムを入れます（解析部品の動作に必要です）'
+  $vcInstaller = Join-Path $env:TEMP 'vc_redist.x64.exe'
+  Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vcInstaller
+  Start-Process -FilePath $vcInstaller -ArgumentList '/install /quiet /norestart' -Wait
+  if (Has-VCRuntime) { Ok 'VC++ ランタイムを入れました' } else { Info 'VC++ ランタイムの確認ができませんでした（後半の読み込み確認で判定します）' }
+}
 
 # --- 後半は OS 共通の setup.py へ ---
 if ($Check) {
